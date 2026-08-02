@@ -59,6 +59,27 @@ export const comments = pgTable("comments", {
     .defaultNow(),
 });
 
+export const rateLimitEvents = pgTable(
+  "rate_limit_events",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    bucket: text("bucket").notNull(),
+    ipHash: text("ip_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("rate_limit_events_bucket_ip_created_idx").on(
+      t.bucket,
+      t.ipHash,
+      t.createdAt,
+    ),
+  ],
+);
+
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 export type Comment = typeof comments.$inferSelect;
