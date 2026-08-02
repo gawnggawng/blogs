@@ -4,7 +4,9 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import path from "node:path";
 import postgres from "postgres";
-import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
 
 import { EnvError, parseEnv } from "@/lib/env";
 import * as schema from "@/lib/db/schema";

@@ -36,3 +36,28 @@ export function getEnv(): Env {
   cached ??= parseEnv();
   return cached;
 }
+
+export function requireAuthEnv(env: Env = getEnv()): {
+  ADMIN_PASSWORD_HASH: string;
+  SESSION_SECRET: string;
+} {
+  if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) {
+    throw new EnvError(
+      "Invalid environment: ADMIN_PASSWORD_HASH and SESSION_SECRET are required for auth",
+    );
+  }
+  if (env.SESSION_SECRET.length < 32) {
+    throw new EnvError(
+      "Invalid environment: SESSION_SECRET must be at least 32 characters",
+    );
+  }
+  return {
+    ADMIN_PASSWORD_HASH: env.ADMIN_PASSWORD_HASH,
+    SESSION_SECRET: env.SESSION_SECRET,
+  };
+}
+
+/** Test-only: clear the lazy getEnv cache. */
+export function resetEnvCacheForTests(): void {
+  cached = undefined;
+}
