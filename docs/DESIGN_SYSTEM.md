@@ -3,6 +3,8 @@
 The reference implementation is `/design`, gated by `ENABLE_DESIGN_ROUTE=1`.
 When this document and the route disagree, the route is right.
 
+Agent-facing brand contract (full do/don't + prompt guide): root `DESIGN.md`.
+
 `docs/IMPLEMENTATION_PLAN.md` remains the authority on product scope.
 Article typography is `typeset` (KTD6), not `@tailwindcss/typography`.
 
