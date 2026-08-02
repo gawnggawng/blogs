@@ -15,7 +15,7 @@ test.describe("theme and shell", () => {
     const bg = await page.evaluate(() =>
       getComputedStyle(document.body).backgroundColor,
     );
-    // dark background token is a warm charcoal, nowhere near the light paper
+    // dark background token is cool near-ink slate, not light paper white
     expect(bg).not.toBe("rgb(255, 255, 255)");
   });
 

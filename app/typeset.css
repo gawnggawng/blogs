@@ -43,9 +43,7 @@
   .typeset :where(h1, h2, h3, h4, h5, h6) {
     font-family: var(--typeset-font-heading);
     font-weight: 600;
-    /* Serif headings need less tightening than the geometric sans this scale
-       was originally drawn against. */
-    letter-spacing: -0.01em;
+    letter-spacing: -0.02em;
     line-height: 1.25;
     color: var(--foreground);
     margin-block-start: calc(var(--typeset-flow) * 1.75);
