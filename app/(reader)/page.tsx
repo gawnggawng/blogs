@@ -2,6 +2,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { Suspense } from "react";
 
 import { FeedInfinite } from "@/components/reader/feed-infinite";
+import { FeedSkeleton } from "@/components/reader/feed-skeleton";
 import { getFeedPage } from "@/lib/feed/query";
 
 async function getInitialFeed() {
@@ -18,17 +19,8 @@ async function HomeFeed() {
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
-      <h1 className="mb-8 text-3xl font-semibold tracking-tight">
-        Engineering Blog
-      </h1>
-      <Suspense
-        fallback={
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            Loading…
-          </p>
-        }
-      >
+    <main className="mx-auto w-full max-w-4xl px-6 py-12">
+      <Suspense fallback={<FeedSkeleton rows={4} />}>
         <HomeFeed />
       </Suspense>
     </main>
