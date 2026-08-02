@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { renderPostBody } from "@/components/content/post-renderer";
+import { CommentsSection } from "@/components/reader/comments-section";
 import {
   getPublishedPostBySlug,
   listPublishedSlugs,
@@ -63,6 +65,15 @@ export default async function ArticlePage({ params }: PageProps) {
         </header>
         {renderPostBody(post.body)}
       </article>
+      <Suspense
+        fallback={
+          <div className="mt-16 border-t border-border pt-10 text-sm text-muted-foreground">
+            Loading comments…
+          </div>
+        }
+      >
+        <CommentsSection postId={post.id} />
+      </Suspense>
     </main>
   );
 }
