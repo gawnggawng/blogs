@@ -1,7 +1,7 @@
 import Link from "next/link";
 
+import { SearchDialog } from "@/components/reader/search-dialog";
 import { ThemeToggle } from "@/components/reader/theme-toggle";
-import { Button } from "@/components/ui/button";
 
 export function SiteHeader() {
   return (
@@ -14,14 +14,7 @@ export function SiteHeader() {
           Engineering Blog
         </Link>
         <div className="flex shrink-0 items-center gap-1">
-          <Button
-            variant="ghost"
-            size="sm"
-            render={<Link href="/search" />}
-            aria-label="Search posts"
-          >
-            Search
-          </Button>
+          <SearchDialog />
           <ThemeToggle />
         </div>
       </div>
