@@ -5,8 +5,6 @@ import { useState, useTransition } from "react";
 
 import { publishPost, unpublishPost } from "@/actions/posts";
 import { Button } from "@/components/ui/button";
-import type { PostBody } from "@/lib/content/doc";
-
 export function PublishControls({
   postId,
   published,
@@ -15,7 +13,7 @@ export function PublishControls({
 }: Readonly<{
   postId: string;
   published: boolean;
-  getDraft: () => { title: string; body: PostBody };
+  getDraft: () => { title: string; body: string };
   awaitPendingSave: () => Promise<void>;
 }>) {
   const router = useRouter();

@@ -21,10 +21,27 @@ const bodySchema: z.ZodType<PostBody> = z.object({
   content: z.array(z.record(z.string(), z.unknown())),
 });
 
+/** Objects from in-process tests; strings from the editor (avoids Flight client refs). */
+const saveBodySchema = z.union([
+  bodySchema,
+  z.string().transform((raw, ctx) => {
+    try {
+      const parsed = bodySchema.safeParse(JSON.parse(raw));
+      if (parsed.success) {
+        return parsed.data;
+      }
+    } catch {
+      // fall through
+    }
+    ctx.addIssue({ code: "custom", message: "Invalid body" });
+    return z.NEVER;
+  }),
+]);
+
 const saveSchema = z.object({
   id: z.uuid(),
   title: z.string().max(200),
-  body: bodySchema,
+  body: saveBodySchema,
 });
 
 function unauthorized<T = void>(): ActionResult<T> {

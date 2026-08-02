@@ -175,4 +175,30 @@ describe("posts actions", () => {
     const [row] = await testDb.select().from(posts).where(eq(posts.id, id));
     expect(row.plainText).toBe("Alpha\n\nBeta");
   });
+
+  it("accepts serialized body strings from the editor", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+    await saveDraft({
+      id,
+      title: "Heading draft",
+      body: JSON.stringify({
+        type: "doc",
+        content: [
+          {
+            type: "heading",
+            attrs: { level: 2 },
+            content: [{ type: "text", text: "Title" }],
+          },
+        ],
+      }),
+    });
+    const [row] = await testDb.select().from(posts).where(eq(posts.id, id));
+    expect(row.plainText).toContain("Title");
+    expect(row.body).toMatchObject({
+      type: "doc",
+      content: [{ type: "heading", attrs: { level: 2 } }],
+    });
+  });
 });

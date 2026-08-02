@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { saveDraft } from '@/actions/posts';
 import { Input } from '@/components/ui/input';
-import type { PostBody } from '@/lib/content/doc';
+import { serializePostBody, type PostBody } from '@/lib/content/doc';
 
 import { editorExtensions } from './editor-extensions';
 import { insertUploadedImage } from './nodes/image';
@@ -94,7 +94,7 @@ export function PostEditor({
         const request = saveDraft({
           id: postId,
           title: titleRef.current,
-          body: editor.getJSON() as PostBody,
+          body: serializePostBody(editor.getJSON()),
         }).then((result) => {
           if (seq === saveSeqRef.current) {
             setSaveState(result.ok ? 'saved' : 'error');
@@ -137,7 +137,7 @@ export function PostEditor({
           published={published}
           getDraft={() => ({
             title: titleRef.current,
-            body: editor.getJSON() as PostBody,
+            body: serializePostBody(editor.getJSON()),
           })}
           awaitPendingSave={async () => {
             clearTimeout(timerRef.current);
