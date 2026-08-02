@@ -16,7 +16,7 @@ export const DemoBlock = Node.create({
   },
 
   parseHTML() {
-    return [{ tag: 'div[data-type="demo-block"]' }];
+    return [{ tag: "div[data-type=\"demo-block\"]" }];
   },
 
   renderHTML({ HTMLAttributes }) {
