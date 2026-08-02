@@ -2,10 +2,6 @@ import { z } from "zod";
 
 export class EnvError extends Error {
   readonly name = "EnvError";
-
-  constructor(message: string) {
-    super(message);
-  }
 }
 
 const envSchema = z.object({
@@ -37,8 +33,6 @@ let cached: Env | undefined;
 
 /** Lazy parse of process.env. Call only from server code that needs DB/auth. */
 export function getEnv(): Env {
-  if (!cached) {
-    cached = parseEnv();
-  }
+  cached ??= parseEnv();
   return cached;
 }
