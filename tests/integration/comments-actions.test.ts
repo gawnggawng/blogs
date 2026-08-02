@@ -1,9 +1,13 @@
-import { eq, isNotNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 
 import { emptyDoc } from "@/lib/content/doc";
 import { comments, posts } from "@/lib/db/schema";
+import {
+  COMMENT_HONEYPOT_FIELD,
+  COMMENT_MIN_ELAPSED_MS,
+} from "@/lib/rate-limit";
 
 import { testDb } from "./setup";
 
@@ -16,6 +20,29 @@ vi.mock("@/lib/db", () => ({
     return testDb;
   },
 }));
+
+vi.mock("@/lib/env", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/env")>(
+    "@/lib/env",
+  );
+  return {
+    ...actual,
+    requireAuthEnv: () => ({
+      ADMIN_PASSWORD: "x",
+      SESSION_SECRET: "test-only-session-secret-min-32-chars!!",
+    }),
+  };
+});
+
+vi.mock("@/lib/rate-limit", async () => {
+  const actual = await vi.importActual<typeof import("@/lib/rate-limit")>(
+    "@/lib/rate-limit",
+  );
+  return {
+    ...actual,
+    getRequestIp: async () => "203.0.113.50",
+  };
+});
 
 vi.mock("@/lib/auth/session", async () => {
   const actual =
@@ -30,6 +57,7 @@ vi.mock("@/lib/auth/session", async () => {
 });
 
 import { createComment, deleteComment } from "@/actions/comments";
+import { signCommentFormToken } from "@/lib/comments/form-token";
 
 async function insertPublishedPost(title = "Commentable") {
   const id = uuidv7();
@@ -52,6 +80,19 @@ function commentForm(fields: Record<string, string>): FormData {
   return fd;
 }
 
+async function validCommentFields(
+  fields: Record<string, string>,
+): Promise<FormData> {
+  const token = await signCommentFormToken(
+    Date.now() - COMMENT_MIN_ELAPSED_MS - 50,
+  );
+  return commentForm({
+    formToken: token,
+    [COMMENT_HONEYPOT_FIELD]: "",
+    ...fields,
+  });
+}
+
 describe("comments actions", () => {
   beforeEach(() => {
     sessionState.authed = false;
@@ -61,7 +102,7 @@ describe("comments actions", () => {
     const postId = await insertPublishedPost();
     const result = await createComment(
       undefined,
-      commentForm({
+      await validCommentFields({
         postId,
         displayName: "Ada",
         body: "Nice post.",
@@ -145,7 +186,7 @@ describe("comments actions", () => {
     const postId = await insertPublishedPost();
     const created = await createComment(
       undefined,
-      commentForm({
+      await validCommentFields({
         postId,
         displayName: "Ada",
         body: "To delete",
@@ -174,7 +215,7 @@ describe("comments actions", () => {
     const postId = await insertPublishedPost();
     const result = await createComment(
       undefined,
-      commentForm({
+      await validCommentFields({
         postId,
         displayName: "<b>Ada</b>",
         body: "<script>alert(1)</script>",

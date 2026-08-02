@@ -6,7 +6,7 @@ import postgres from "postgres";
 import { emptyDoc } from "@/lib/content/doc";
 import { parseEnv } from "@/lib/env";
 
-import { comments, posts } from "./schema";
+import { comments, posts, rateLimitEvents } from "./schema";
 
 const FEED_PAGE_SIZE = 10;
 const PUBLISHED_COUNT = FEED_PAGE_SIZE * 3 - 1; // spans three pages when page size is 10
@@ -42,6 +42,7 @@ async function seed() {
     await db.transaction(async (tx) => {
       await tx.delete(comments);
       await tx.delete(posts);
+      await tx.delete(rateLimitEvents);
 
       const now = Date.now();
       const publishedRows = Array.from({ length: PUBLISHED_COUNT }, (_, i) => {

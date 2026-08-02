@@ -12,7 +12,9 @@ import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { COMMENT_HONEYPOT_FIELD } from "@/lib/rate-limit";
+
+/** Must match `COMMENT_HONEYPOT_FIELD` in `@/lib/rate-limit` (server-only module). */
+const HONEYPOT_FIELD = "website";
 
 export function CommentForm({
   postId,
@@ -46,7 +48,7 @@ export function CommentForm({
         <Label htmlFor="comment-website">Website</Label>
         <Input
           id="comment-website"
-          name={COMMENT_HONEYPOT_FIELD}
+          name={HONEYPOT_FIELD}
           type="text"
           tabIndex={-1}
           autoComplete="off"

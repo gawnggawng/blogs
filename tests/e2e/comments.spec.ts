@@ -13,8 +13,10 @@ test.describe("comments", () => {
     const unique = `e2e-${Date.now()}`;
     await page.getByLabel(/^name$/i).fill("E2E Reader");
     await page.getByLabel(/^comment$/i).fill(unique);
+    // Min elapsed between form render and submit (comment abuse controls).
+    await page.waitForTimeout(3500);
     await page.getByRole("button", { name: /post comment/i }).click();
-    await expect(page.getByText(unique)).toBeVisible();
+    await expect(page.getByText(unique)).toBeVisible({ timeout: 10_000 });
     await expect(page.getByText("E2E Reader")).toBeVisible();
   });
 

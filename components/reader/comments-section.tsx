@@ -1,4 +1,5 @@
 import { asc, eq } from "drizzle-orm";
+import { connection } from "next/server";
 
 import { CommentForm } from "@/components/reader/comment-form";
 import { CommentList } from "@/components/reader/comment-list";
@@ -9,6 +10,10 @@ import { comments } from "@/lib/db/schema";
 import { formatPublishedDate } from "@/lib/format-date";
 
 export async function CommentsSection({ postId }: { postId: string }) {
+  // Keep this segment request-dynamic so router.refresh() after post/delete
+  // never serves a statically cached comment list or form token.
+  await connection();
+
   const [rows, session, formToken] = await Promise.all([
     db
       .select({

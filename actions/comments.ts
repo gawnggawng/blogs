@@ -5,17 +5,26 @@ import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
 import { getAuthorSession } from "@/lib/auth/session";
+import { verifyCommentFormToken } from "@/lib/comments/form-token";
 import { db } from "@/lib/db";
 import { comments, posts } from "@/lib/db/schema";
+import {
+  COMMENT_BODY_MAX,
+  COMMENT_DISPLAY_NAME_MAX,
+  COMMENT_FORM_MAX_AGE_MS,
+  COMMENT_HONEYPOT_FIELD,
+  COMMENT_MIN_ELAPSED_MS,
+  COMMENT_RATE,
+  consumeRateLimit,
+  getRequestIp,
+  hashIp,
+} from "@/lib/rate-limit";
 
 export type ActionResult<T = void> =
   | { ok: true; data: T }
   | { ok: false; error: string };
 
 export type CreateCommentState = ActionResult<{ id: string }>;
-
-const COMMENT_DISPLAY_NAME_MAX = 80;
-const COMMENT_BODY_MAX = 2000;
 
 const createSchema = z.object({
   postId: z.uuid(),
@@ -59,6 +68,48 @@ export async function createComment(
     .limit(1);
   if (!post) {
     return { ok: false, error: "Post not found." };
+  }
+
+  const honeypot = formData.get(COMMENT_HONEYPOT_FIELD);
+  const ipHash = hashIp(await getRequestIp());
+
+  if (typeof honeypot === "string" && honeypot.trim() !== "") {
+    await consumeRateLimit({
+      bucket: COMMENT_RATE.bucket,
+      ipHash,
+      max: COMMENT_RATE.max,
+      windowMs: COMMENT_RATE.windowMs,
+    });
+    return { ok: true, data: { id: uuidv7() } };
+  }
+
+  const claims = await verifyCommentFormToken(
+    String(formData.get("formToken") ?? ""),
+  );
+  if (!claims) {
+    return { ok: false, error: "Something went wrong. Reload and try again." };
+  }
+
+  const issuedAtMs = claims.iat * 1000;
+  const ageMs = Date.now() - issuedAtMs;
+  if (ageMs < COMMENT_MIN_ELAPSED_MS) {
+    return { ok: false, error: "Please wait a moment and try again." };
+  }
+  if (ageMs > COMMENT_FORM_MAX_AGE_MS) {
+    return { ok: false, error: "Something went wrong. Reload and try again." };
+  }
+
+  const limit = await consumeRateLimit({
+    bucket: COMMENT_RATE.bucket,
+    ipHash,
+    max: COMMENT_RATE.max,
+    windowMs: COMMENT_RATE.windowMs,
+  });
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      error: "Too many comments. Try again later.",
+    };
   }
 
   const id = uuidv7();
