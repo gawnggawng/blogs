@@ -1,8 +1,8 @@
 import type { Extensions } from "@tiptap/core";
-import Image from "@tiptap/extension-image";
 import StarterKit from "@tiptap/starter-kit";
 
 import { CodeBlockHighlighted } from "@/components/editor/nodes/code-block";
+import { ImageBlock } from "@/components/editor/nodes/image";
 import { DemoBlock } from "@/lib/editor/demo-block";
 
 import { SlashCommand } from "./slash-command";
@@ -13,10 +13,7 @@ export const editorExtensions: Extensions = [
     codeBlock: false,
   }),
   CodeBlockHighlighted,
-  Image.configure({
-    inline: false,
-    allowBase64: false,
-  }),
+  ImageBlock,
   DemoBlock,
   SlashCommand,
 ];

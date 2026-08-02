@@ -31,6 +31,7 @@ export function PostEditor({
   const scheduleSaveRef = useRef<() => void>(() => {});
   const saveSeqRef = useRef(0);
   const inflightRef = useRef<Promise<unknown> | null>(null);
+  const editorRef = useRef<ReturnType<typeof useEditor>>(null);
 
   useEffect(() => {
     titleRef.current = title;
@@ -44,8 +45,40 @@ export function PostEditor({
       attributes: {
         class: 'typeset typeset-article min-h-[20rem] px-1 py-4 focus:outline-none',
       },
+      handlePaste(_view, event) {
+        const file = [...(event.clipboardData?.files ?? [])].find((f) =>
+          f.type.startsWith('image/'),
+        );
+        const current = editorRef.current;
+        if (!file || !current) {
+          return false;
+        }
+        event.preventDefault();
+        void import('./nodes/image').then(({ insertUploadedImage }) => {
+          void insertUploadedImage(current, file);
+        });
+        return true;
+      },
+      handleDrop(_view, event) {
+        const file = [...(event.dataTransfer?.files ?? [])].find((f) =>
+          f.type.startsWith('image/'),
+        );
+        const current = editorRef.current;
+        if (!file || !current) {
+          return false;
+        }
+        event.preventDefault();
+        void import('./nodes/image').then(({ insertUploadedImage }) => {
+          void insertUploadedImage(current, file);
+        });
+        return true;
+      },
     },
   });
+
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   useEffect(() => {
     if (!editor) {

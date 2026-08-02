@@ -38,7 +38,18 @@ export const slashItems: SlashItem[] = [
     keywords: ["code", "pre"],
     command: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
-  // ponytail: Image + Demo slash entries return when upload/demo UX exists
+  {
+    title: "Image",
+    keywords: ["img", "picture", "photo", "upload"],
+    command: (editor) => {
+      void import("@/components/editor/nodes/image").then(
+        ({ insertImageFromFilePicker }) => {
+          insertImageFromFilePicker(editor);
+        },
+      );
+    },
+  },
+  // ponytail: Demo slash entry returns when demo UX exists
 ];
 
 export function filterSlashItems(

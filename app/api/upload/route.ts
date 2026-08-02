@@ -2,16 +2,13 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { NextResponse } from "next/server";
 
 import { getAuthorSession } from "@/lib/auth/session";
+import {
+  UPLOAD_ALLOWED_CONTENT_TYPES,
+  UPLOAD_MAX_BYTES,
+} from "@/lib/content/upload";
 import { requireBlobEnv } from "@/lib/env";
 
-export const UPLOAD_ALLOWED_CONTENT_TYPES = [
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-  "image/gif",
-] as const;
-
-export const UPLOAD_MAX_BYTES = 4_000_000;
+export { UPLOAD_ALLOWED_CONTENT_TYPES, UPLOAD_MAX_BYTES };
 
 export async function assertAuthorCanUpload(): Promise<void> {
   if (!(await getAuthorSession())) {
