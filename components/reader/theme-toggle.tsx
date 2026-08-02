@@ -26,9 +26,15 @@ export function ThemeToggle() {
       onClick={() => setTheme(isDark ? "light" : "dark")}
     >
       {isDark ? (
-        <MoonIcon data-icon="inline-start" />
+        <MoonIcon
+          data-icon="inline-start"
+          className="theme-toggle-icon transition-transform duration-200"
+        />
       ) : (
-        <SunIcon data-icon="inline-start" />
+        <SunIcon
+          data-icon="inline-start"
+          className="theme-toggle-icon transition-transform duration-200 rotate-0"
+        />
       )}
     </Button>
   );
