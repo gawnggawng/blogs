@@ -1,4 +1,5 @@
 import type { Extensions } from "@tiptap/core";
+import CodeBlock from "@tiptap/extension-code-block";
 import Image from "@tiptap/extension-image";
 import StarterKit from "@tiptap/starter-kit";
 
@@ -11,7 +12,10 @@ import { DemoBlock } from "@/lib/editor/demo-block";
  */
 export const documentExtensions: Extensions = [
   StarterKit.configure({
-    codeBlock: {},
+    codeBlock: false,
+  }),
+  CodeBlock.configure({
+    defaultLanguage: "typescript",
   }),
   Image.configure({
     inline: false,
