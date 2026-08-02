@@ -8,7 +8,7 @@ import { EditorToolbar } from "@/components/editor/toolbar";
 import { PublishControls } from "@/components/editor/publish-controls";
 import { Input } from "@/components/ui/input";
 import type { PostBody } from "@/lib/content/doc";
-import { editorExtensions } from "@/lib/editor/extensions";
+import { editorExtensions } from "@/lib/editor/editor-extensions";
 
 import "tippy.js/dist/tippy.css";
 
@@ -109,7 +109,8 @@ export function PostEditor({
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         aria-label="Post title"
-        className="font-heading h-auto border-0 px-1 text-3xl font-semibold shadow-none focus-visible:ring-0"
+        placeholder="Untitled"
+        className="font-heading h-auto border-0 bg-transparent px-1 text-3xl font-semibold text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-3xl dark:bg-transparent"
       />
       <EditorToolbar editor={editor} />
       <EditorContent editor={editor} />
