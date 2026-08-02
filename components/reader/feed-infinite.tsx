@@ -3,6 +3,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
+import { FeedCard } from "@/components/reader/feed-card";
 import { FeedRow } from "@/components/reader/feed-row";
 import { FeedSkeleton } from "@/components/reader/feed-skeleton";
 import type { FeedPage } from "@/lib/feed/query";
@@ -74,11 +75,15 @@ export function FeedInfinite({
   return (
     <div>
       <FeedRow post={featured} featured />
-      {rest.map((post) => (
-        <FeedRow key={post.id} post={post} />
-      ))}
+      {rest.length > 0 ? (
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {rest.map((post) => (
+            <FeedCard key={post.id} post={post} />
+          ))}
+        </div>
+      ) : null}
       <div ref={sentinelRef} className="h-8" aria-hidden />
-      {isFetchingNextPage ? <FeedSkeleton rows={2} /> : null}
+      {isFetchingNextPage ? <FeedSkeleton rows={4} /> : null}
     </div>
   );
 }

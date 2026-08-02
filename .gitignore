@@ -51,3 +51,6 @@ next-env.d.ts
 # Turborepo
 .turbo
 .env*.local
+
+# brainstorm / agent local state
+.superpowers/

@@ -11,7 +11,7 @@ Article typography is `typeset` (KTD6), not `@tailwindcss/typography`.
 ## Intent
 
 A cool, dark-first editorial surface for long technical prose. Inspired by
-indie news hierarchy (lead story + dense stack, quiet chrome) without copying
+indie news hierarchy (lead story + archive card grid, quiet chrome) without copying
 any third-party brand. Three rules follow:
 
 1. Neutrals sit on a cool blue-slate axis — never warm cream paper.
@@ -52,10 +52,11 @@ utility classes on elements inside that wrapper. Use `not-typeset` /
 
 ## Spacing and layout
 
-- Home / studio chrome width: `max-w-4xl` with horizontal padding.
+- Home feed width: `max-w-6xl` with horizontal padding. Studio / other chrome:
+  `max-w-4xl`.
 - Article reading column: keep a comfortable measure (`max-w-3xl` or ~65–75ch).
-- Prefer hairline separators over card frames. Cards only bound interactions
-  (dialogs, menus, popovers).
+- Prefer hairline separators for the lead. Cards bound interactions (dialogs,
+  menus, popovers) and home archive tiles (`FeedCard`).
 - `--radius` is `0.375rem`; prefer radius steps from `@theme inline`.
 
 ## Components
@@ -69,7 +70,7 @@ bunx shadcn@latest add <component>
 Base UI composition uses the `render` prop, not `asChild`. Put variants in
 `cva`, not one-off `className` overrides at call sites.
 
-Custom reader pieces: `FeedRow`, `FeedSkeleton`, `SiteHeader`.
+Custom reader pieces: `FeedRow`, `FeedCard`, `FeedSkeleton`, `SiteHeader`.
 
 ## Motion
 

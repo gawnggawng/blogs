@@ -11,7 +11,7 @@ hierarchy (lead story + dense stack) with quiet chrome — never a dashboard,
 marketing landing page, or SaaS marketing kit.
 
 Mood: calm, precise, high readability. Density: comfortable for reading;
-lists and feed rows use hairline separators, not card grids.
+lead story uses hairline separation; older posts sit in a quiet card grid.
 
 Three non-negotiable rules:
 
@@ -89,13 +89,14 @@ use `--primary`.
 
 ### Reader chrome
 
-Custom pieces: `FeedRow`, `FeedSkeleton`, `SiteHeader`.
+Custom pieces: `FeedRow`, `FeedCard`, `FeedSkeleton`, `SiteHeader`.
 
-- Feed: featured lead + dense stack; `border-b border-border/80` separators.
+- Feed: featured lead (`FeedRow`) + archive grid (`FeedCard`); lead uses
+  `border-b border-border/80`.
 - Title links: underline transparent by default; hover reveals
-  `text-primary` + primary underline (`FeedRow` pattern).
-- Cards: only for interactive containers (dialogs, menus, popovers). Prefer
-  hairlines over card frames for content lists.
+  `text-primary` + primary underline (`FeedRow` / `FeedCard` pattern).
+- Cards: interactive containers only — dialogs, menus, popovers, and feed
+  archive tiles (`FeedCard`). Prefer hairlines for non-interactive lists.
 
 ### Radius
 
@@ -104,7 +105,8 @@ Custom pieces: `FeedRow`, `FeedSkeleton`, `SiteHeader`.
 
 ## 5. Layout Principles
 
-- Home / studio chrome: `max-w-4xl` with horizontal padding (`px-6` pattern).
+- Home feed: `max-w-6xl` with horizontal padding (`px-6` pattern). Studio and
+  other chrome: `max-w-4xl`.
 - Article / style-guide column: `max-w-3xl` or ~65–75ch measure.
 - One job per section; lead content first, chrome last.
 - Prefer vertical rhythm via borders and spacing over nested panels.
@@ -131,7 +133,7 @@ custom multi-layer drop shadows to feed or article chrome.
 
 - Hardcode colours or invent a second accent hue.
 - Put utility classes inside a `typeset` wrapper.
-- Wrap feed rows or article blocks in decorative cards.
+- Wrap the featured lead or article body in decorative cards.
 - Use warm cream paper, purple gradients, neon glow, or emoji as UI chrome.
 - Reach for `@tailwindcss/typography` for articles.
 
@@ -152,7 +154,8 @@ When building or changing UI:
 2. Use semantic tokens only (`bg-background`, `text-muted-foreground`,
    `border-border`, `text-primary`, …).
 3. Article body → `typeset typeset-article`. Chrome → shadcn + quiet layout.
-4. Prefer hairline separators and typography hierarchy over cards and badges.
+4. Prefer hairline separators for the lead; archive posts use quiet `FeedCard`
+   tiles. Avoid badges and decorative chrome.
 5. Motion: reuse `feed-enter`, link underline transitions, dialog enter/exit
    via `tw-animate-css` — no decorative animation noise.
 6. After token edits: change `app/globals.css` only, check `/design` in both
@@ -161,5 +164,5 @@ When building or changing UI:
 Quick intent string for prompts:
 
 > Cool dark-first editorial blog. Blue-slate neutrals, one cyan accent for
-> links/focus/primary. Quiet chrome, hairline separators, Geist + typeset
-> articles. No cards in the feed, no purple, no cream paper.
+> links/focus/primary. Quiet chrome, featured lead + archive card grid,
+> Geist + typeset articles. No purple, no cream paper.

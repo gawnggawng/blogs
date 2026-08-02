@@ -11,8 +11,8 @@ async function HomeFeed() {
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-4xl px-6 py-12">
-      <Suspense fallback={<FeedSkeleton rows={4} />}>
+    <main className="mx-auto w-full max-w-6xl px-6 py-12">
+      <Suspense fallback={<FeedSkeleton rows={4} featured />}>
         <HomeFeed />
       </Suspense>
     </main>
