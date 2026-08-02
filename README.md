@@ -1,12 +1,13 @@
 # Engineering Blog
 
-Self-hosted Next.js blog: author writes in a rich-text studio; readers browse, search, and comment.
+Self-hosted Next.js blog: author writes in a rich-text studio; readers browse, search, read, and comment.
 
 ## Stack
 
-- Next.js 16 (App Router, Cache Components)
+- Next.js 16 (App Router)
 - Tailwind CSS 4 + shadcn/ui (Base UI)
 - Postgres 17 (Docker locally, Neon in production)
+- Vercel Blob for images
 - Drizzle ORM, Vitest, Playwright
 
 ## Local setup
@@ -36,4 +37,26 @@ bun run dev
 
 ## Environment
 
-See [`.env.example`](.env.example). `DATABASE_URL` and `DATABASE_URL_TEST` point at Docker Postgres (`blog` / `blog_test`). Optional vars cover auth and Blob in later phases.
+See [`.env.example`](.env.example).
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Postgres connection string. Must be available at **build time** on Vercel because `generateStaticParams` queries published slugs. |
+| `DATABASE_URL_TEST` | local tests | Must differ from `DATABASE_URL`. |
+| `ADMIN_PASSWORD` | auth | Single author password. |
+| `SESSION_SECRET` | auth | ≥32 chars. Signs sessions, comment form tokens, and IP hashes for rate limits. |
+| `BLOB_READ_WRITE_TOKEN` | uploads | From Vercel Blob. |
+| `FORCE_SEED` | no | Set `1` to allow seeding a non-local database. |
+| `ENABLE_CRASH_ROUTE` | e2e only | Never in production. |
+| `ENABLE_DESIGN_ROUTE` | local only | Never in production. |
+
+## Deploy (Vercel + Neon + Blob)
+
+1. Create a Vercel project from this repo (Bun install/build).
+2. From the Vercel Marketplace, provision **Neon** and **Blob** and link them so `DATABASE_URL` and `BLOB_READ_WRITE_TOKEN` inject automatically.
+3. Set `ADMIN_PASSWORD` and `SESSION_SECRET` (≥32 characters) in the Vercel project env. Ensure `DATABASE_URL` is present for Production **and** available to the Build environment.
+4. Build command: `bun run build` (or Vercel’s detected Bun build). Add a migrate step before/at deploy — e.g. Vercel deploy hook / build command `bun run db:migrate && bun run build` — so `rate_limit_events` and prior migrations apply.
+5. Do **not** set `ENABLE_CRASH_ROUTE` or `ENABLE_DESIGN_ROUTE` in production.
+6. After the first deploy, sign in at `/login`, publish a post, and confirm the feed, article, search, and comments paths.
+
+Caching: published post and feed reads use Next’s Data Cache (`unstable_cache`) tagged `posts` / `post:{slug}`. Mutating Server Actions call `revalidateTag(..., "max")` and `revalidatePath`. Comments are not cached with the article body.

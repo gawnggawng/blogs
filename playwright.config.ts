@@ -26,10 +26,11 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: "bun run build && bun run start",
+    // Drop .next so unstable_cache cannot keep post IDs from a prior db:seed.
+    command: "rm -rf .next && bun run build && bun run start",
     url: "http://127.0.0.1:3000",
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 180_000,
     env: {
       ...process.env,
       ENABLE_CRASH_ROUTE: "1",
