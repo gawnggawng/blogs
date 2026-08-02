@@ -1,0 +1,32 @@
+"use server";
+
+import { redirect } from "next/navigation";
+
+import { verifyPassword } from "@/lib/auth/password";
+import {
+  clearSessionCookie,
+  createSessionCookie,
+} from "@/lib/auth/session";
+
+export async function login(
+  _prev: { error?: string } | undefined,
+  formData: FormData,
+): Promise<{ error?: string }> {
+  const password = formData.get("password");
+  if (typeof password !== "string" || password.length === 0) {
+    return { error: "Password is required." };
+  }
+
+  const ok = verifyPassword(password);
+  if (!ok) {
+    return { error: "Invalid password." };
+  }
+
+  await createSessionCookie();
+  redirect("/studio");
+}
+
+export async function logout(): Promise<void> {
+  await clearSessionCookie();
+  redirect("/login");
+}

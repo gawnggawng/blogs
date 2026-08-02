@@ -4,18 +4,15 @@ import { SignJWT } from "jose";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { verifyPassword } from "@/lib/auth/password";
-import { decryptSession, encryptSession } from "@/lib/auth/session";
+import { decryptSession, encryptSession } from "@/lib/auth/session-token";
 import { resetEnvCacheForTests } from "@/lib/env";
-
-const ADMIN_HASH =
-  "$argon2id$v=19$m=19456,t=2,p=1$z7O0cThTHw3FyhIcjS6wUQ$t6Jwxptazuldjh8s0n0s9KH8BRtpITaGORDYllIB2Qw";
 
 const SECRET = "unit-test-session-secret-32chars!!";
 
 describe("auth crypto", () => {
   beforeEach(() => {
     vi.stubEnv("DATABASE_URL", "postgres://blog:blog@localhost:5432/blog");
-    vi.stubEnv("ADMIN_PASSWORD_HASH", ADMIN_HASH);
+    vi.stubEnv("ADMIN_PASSWORD", "correct-horse");
     vi.stubEnv("SESSION_SECRET", SECRET);
     resetEnvCacheForTests();
   });
@@ -24,12 +21,12 @@ describe("auth crypto", () => {
     vi.unstubAllEnvs();
   });
 
-  it("accepts the correct password", async () => {
-    await expect(verifyPassword("correct-horse")).resolves.toBe(true);
+  it("accepts the correct password", () => {
+    expect(verifyPassword("correct-horse")).toBe(true);
   });
 
-  it("rejects a wrong password and mints no implication of success", async () => {
-    await expect(verifyPassword("wrong-password")).resolves.toBe(false);
+  it("rejects a wrong password", () => {
+    expect(verifyPassword("wrong-password")).toBe(false);
   });
 
   it("mints a cookie payload that verifies with a future expiry", async () => {

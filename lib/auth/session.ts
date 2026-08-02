@@ -1,54 +1,53 @@
-import { SignJWT, jwtVerify, type JWTPayload } from "jose";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import "server-only";
 
-import { requireAuthEnv } from "@/lib/env";
+import {
+  decryptSession,
+  encryptSession,
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
+  type SessionPayload,
+} from "@/lib/auth/session-token";
 
-export const SESSION_COOKIE = "session";
-export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
-
-export type SessionPayload = {
-  role: "author";
-  exp: number;
+export {
+  decryptSession,
+  encryptSession,
+  SESSION_COOKIE,
+  SESSION_MAX_AGE_SECONDS,
+  type SessionPayload,
 };
 
-function getSecretKey(): Uint8Array {
-  const { SESSION_SECRET } = requireAuthEnv();
-  return new TextEncoder().encode(SESSION_SECRET);
+export async function createSessionCookie(): Promise<void> {
+  const token = await encryptSession({ role: "author" });
+  const jar = await cookies();
+  jar.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  });
 }
 
-export async function encryptSession(payload: {
-  role: "author";
-}): Promise<string> {
-  return new SignJWT({ role: payload.role })
-    .setProtectedHeader({ alg: "HS256" })
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_MAX_AGE_SECONDS}s`)
-    .sign(getSecretKey());
+export async function clearSessionCookie(): Promise<void> {
+  const jar = await cookies();
+  jar.delete(SESSION_COOKIE);
 }
 
-export async function decryptSession(
-  token: string | undefined,
-): Promise<SessionPayload | null> {
-  if (!token) {
-    return null;
-  }
-
-  try {
-    const { payload } = await jwtVerify(token, getSecretKey(), {
-      algorithms: ["HS256"],
-    });
-    return asSessionPayload(payload);
-  } catch {
-    return null;
-  }
+export async function getAuthorSession(): Promise<SessionPayload | null> {
+  const jar = await cookies();
+  return decryptSession(jar.get(SESSION_COOKIE)?.value);
 }
 
-function asSessionPayload(payload: JWTPayload): SessionPayload | null {
-  if (payload.role !== "author") {
-    return null;
+export async function requireAuthor(): Promise<SessionPayload> {
+  const session = await getAuthorSession();
+  if (!session) {
+    redirect("/login");
   }
-  if (typeof payload.exp !== "number") {
-    return null;
-  }
-  return { role: "author", exp: payload.exp };
+  return session;
+}
+
+export async function requireAuthorSession(): Promise<SessionPayload | null> {
+  return getAuthorSession();
 }

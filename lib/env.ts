@@ -7,7 +7,7 @@ export class EnvError extends Error {
 const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   DATABASE_URL_TEST: z.string().min(1).optional(),
-  ADMIN_PASSWORD_HASH: z.string().min(1).optional(),
+  ADMIN_PASSWORD: z.string().min(1).optional(),
   SESSION_SECRET: z.string().min(1).optional(),
   BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
 });
@@ -38,12 +38,12 @@ export function getEnv(): Env {
 }
 
 export function requireAuthEnv(env: Env = getEnv()): {
-  ADMIN_PASSWORD_HASH: string;
+  ADMIN_PASSWORD: string;
   SESSION_SECRET: string;
 } {
-  if (!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) {
+  if (!env.ADMIN_PASSWORD || !env.SESSION_SECRET) {
     throw new EnvError(
-      "Invalid environment: ADMIN_PASSWORD_HASH and SESSION_SECRET are required for auth",
+      "Invalid environment: ADMIN_PASSWORD and SESSION_SECRET are required for auth",
     );
   }
   if (env.SESSION_SECRET.length < 32) {
@@ -52,7 +52,7 @@ export function requireAuthEnv(env: Env = getEnv()): {
     );
   }
   return {
-    ADMIN_PASSWORD_HASH: env.ADMIN_PASSWORD_HASH,
+    ADMIN_PASSWORD: env.ADMIN_PASSWORD,
     SESSION_SECRET: env.SESSION_SECRET,
   };
 }

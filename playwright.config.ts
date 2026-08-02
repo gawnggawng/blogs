@@ -25,6 +25,8 @@ export default defineConfig({
     env: {
       ...process.env,
       ENABLE_CRASH_ROUTE: "1",
+      SESSION_SECRET: "e2e-session-secret-min-32-characters",
+      ADMIN_PASSWORD: "e2e-password",
     },
   },
 });
