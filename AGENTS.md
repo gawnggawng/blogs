@@ -94,6 +94,10 @@ Async Server Components cannot be unit tested. This is an upstream gap, not a co
 - The reader bundle must contain no Tiptap or ProseMirror editor code; the article page renders through `@tiptap/static-renderer` (KTD1).
 - One shared Tiptap extension list feeds the editor, the plain-text extractor, and the static renderer. Divergence between them is the main correctness hazard in this build — never declare extensions locally.
 
+## Branching
+
+When starting a new feature or implementation plan, create and check out a feature branch from the current base (usually `main`). Work in that checkout — do **not** create git worktrees or other isolated workspaces for feature development.
+
 ## Commits
 
 One unit per commit. Messages are imperative, sentence case, and end with a period, matching the existing history:
