@@ -11,7 +11,8 @@ const globalForDb = globalThis as unknown as {
 
 function createClient() {
   const { DATABASE_URL } = getEnv();
-  return postgres(DATABASE_URL, { prepare: false });
+  // max: 1 suits serverless/Neon poolers; local Docker still works fine.
+  return postgres(DATABASE_URL, { prepare: false, max: 1 });
 }
 
 const client = globalForDb.postgresClient ?? createClient();

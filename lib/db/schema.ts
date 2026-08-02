@@ -8,8 +8,9 @@ import {
 } from "drizzle-orm/pg-core";
 import { v7 as uuidv7 } from "uuid";
 
-/** TipTap / ProseMirror document JSON stored as-is. */
-export type PostBody = Record<string, unknown>;
+import type { PostBody } from "@/lib/content/doc";
+
+export type { PostBody };
 
 export const posts = pgTable("posts", {
   id: uuid("id")

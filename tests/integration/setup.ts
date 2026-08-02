@@ -6,12 +6,22 @@ import path from "node:path";
 import postgres from "postgres";
 import { afterAll, afterEach, beforeAll, beforeEach } from "vitest";
 
+import { EnvError, parseEnv } from "@/lib/env";
 import * as schema from "@/lib/db/schema";
 
-const testUrl = process.env.DATABASE_URL_TEST;
+const env = parseEnv();
+const testUrl = env.DATABASE_URL_TEST;
 
 if (!testUrl) {
-  throw new Error("DATABASE_URL_TEST is required for integration tests");
+  throw new EnvError(
+    "Invalid environment: DATABASE_URL_TEST: DATABASE_URL_TEST is required for integration tests",
+  );
+}
+
+if (testUrl === env.DATABASE_URL) {
+  throw new EnvError(
+    "Invalid environment: DATABASE_URL_TEST must differ from DATABASE_URL",
+  );
 }
 
 /** Single connection so BEGIN/ROLLBACK isolate each test. */

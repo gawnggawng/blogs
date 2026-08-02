@@ -5,20 +5,29 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
+import { emptyDoc } from "@/lib/content/doc";
 import { comments, posts } from "@/lib/db/schema";
 
 import { testDb } from "./setup";
 
-function emptyDoc(text: string) {
-  return {
-    type: "doc",
-    content: [
-      {
-        type: "paragraph",
-        content: [{ type: "text", text }],
-      },
-    ],
-  };
+function postgresErrorText(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return String(error);
+  }
+
+  const parts = [error.message];
+  let current: unknown = error.cause;
+  while (current instanceof Error) {
+    parts.push(current.message);
+    if (
+      "code" in current &&
+      typeof (current as { code: unknown }).code === "string"
+    ) {
+      parts.push((current as { code: string }).code);
+    }
+    current = current.cause;
+  }
+  return parts.join(" ");
 }
 
 describe("posts schema", () => {
@@ -89,7 +98,6 @@ describe("posts schema", () => {
       plainText: "one",
     });
 
-    let caught: unknown;
     try {
       await testDb.insert(posts).values({
         slug: "same-slug",
@@ -97,24 +105,10 @@ describe("posts schema", () => {
         body: emptyDoc("two"),
         plainText: "two",
       });
+      expect.fail("expected unique constraint violation");
     } catch (error) {
-      caught = error;
+      expect(postgresErrorText(error)).toMatch(/unique|duplicate|23505/i);
     }
-
-    expect(caught).toBeDefined();
-    const message = [
-      caught instanceof Error ? caught.message : String(caught),
-      caught instanceof Error && caught.cause instanceof Error
-        ? caught.cause.message
-        : "",
-      typeof caught === "object" &&
-      caught !== null &&
-      "cause" in caught &&
-      typeof (caught as { cause?: { code?: string } }).cause?.code === "string"
-        ? (caught as { cause: { code: string } }).cause.code
-        : "",
-    ].join(" ");
-    expect(message).toMatch(/unique|duplicate|23505/i);
   });
 
   it("orders generated UUIDv7 ids chronologically as uuid", async () => {
@@ -155,6 +149,7 @@ describe("posts schema", () => {
 });
 
 describe("migrations", () => {
+  // CLI contract: drizzle-kit generate must be a no-op on an unchanged schema.
   it("produces no new migration when the schema is unchanged", () => {
     const checkDir = fs.mkdtempSync(path.join(os.tmpdir(), "drizzle-diff-"));
     const migrationsCopy = path.join(checkDir, "migrations");
