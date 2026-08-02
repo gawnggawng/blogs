@@ -15,6 +15,10 @@ describe("tokenizeCode", () => {
     expect(first.length).toBeGreaterThan(1);
     expect(first).toEqual(second);
     expect(first.map((t) => t.text).join("")).toBe(source);
+
+    const colored = first.filter((t) => t.color);
+    expect(colored.length).toBeGreaterThan(0);
+    expect(colored.some((t) => t.color!.includes("--shiki-"))).toBe(true);
   });
 
   it("falls back to a single plain token for an unconfigured language", () => {

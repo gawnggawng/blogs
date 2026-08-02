@@ -14,7 +14,11 @@ import typescript from "@shikijs/langs/typescript";
 import yaml from "@shikijs/langs/yaml";
 import githubDark from "@shikijs/themes/github-dark";
 import githubLight from "@shikijs/themes/github-light";
-import { createHighlighterCoreSync, type HighlighterCore } from "shiki/core";
+import {
+  createHighlighterCoreSync,
+  stringifyTokenStyle,
+  type HighlighterCore,
+} from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 export const HIGHLIGHT_THEMES = {
@@ -46,6 +50,20 @@ export type HighlightToken = {
   text: string;
   color?: string;
 };
+
+type ShikiTokenWithStyle = {
+  content: string;
+  color?: string;
+  htmlStyle?: string | Record<string, string>;
+};
+
+function tokenColor(token: ShikiTokenWithStyle): string | undefined {
+  const style = "htmlStyle" in token ? token.htmlStyle : undefined;
+  if (style != null) {
+    return stringifyTokenStyle(style);
+  }
+  return token.color;
+}
 
 const languageModules = [
   typescript,
@@ -102,7 +120,7 @@ export function tokenizeCode(code: string, language: string): HighlightToken[] {
     for (const token of line) {
       flat.push({
         text: token.content,
-        color: token.color,
+        color: tokenColor(token),
       });
     }
     flat.push({ text: "\n" });
