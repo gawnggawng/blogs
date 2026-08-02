@@ -109,14 +109,14 @@ function StyleGuide() {
       <div className="mt-12 flex flex-col gap-12">
         <Section
           title="Surfaces and content"
-          description="Low-chroma warm neutrals. Backgrounds sit on hue 60-85 so they read as paper rather than white."
+          description="Cool blue-slate neutrals. Dark-first ink backgrounds and pale slate in light mode — never warm cream paper."
         >
           <SwatchGrid tokens={SURFACE_TOKENS} />
         </Section>
 
         <Section
           title="Actions"
-          description="Terracotta at hue 40 is the only saturated hue in the system. It carries links, focus, and primary actions and appears nowhere else."
+          description="Cool cyan is the only saturated hue in the system. It carries links, focus, and primary actions and appears nowhere else."
         >
           <SwatchGrid tokens={ACTION_TOKENS} />
         </Section>
@@ -130,19 +130,19 @@ function StyleGuide() {
 
         <Section
           title="Charts"
-          description="A terracotta-to-warm-neutral ramp, ordered by descending emphasis."
+          description="A cyan-to-cool-neutral ramp, ordered by descending emphasis."
         >
           <SwatchGrid tokens={CHART_TOKENS} />
         </Section>
 
         <Section
           title="Typefaces"
-          description="Source Serif 4 for headings, Geist for body and interface text, Geist Mono for code."
+          description="Geist for headings and body; Geist Mono for code."
         >
           <dl className="flex flex-col gap-6">
             <div>
               <dt className="font-mono text-xs text-muted-foreground">
-                --font-heading (Source Serif 4)
+                --font-heading (Geist)
               </dt>
               <dd className="mt-2 font-heading text-3xl font-semibold tracking-tight">
                 Compilers, caches, and other lies
@@ -175,7 +175,7 @@ function StyleGuide() {
             <h2>A second-level heading</h2>
             <p>
               Body copy at the article scale. Links inside prose take the{" "}
-              <a href="#top">terracotta accent</a> so they stay visible without
+              <a href="#top">cyan accent</a> so they stay visible without
               shouting, and inline <code>code</code> sits on the muted surface.
             </p>
             <blockquote>

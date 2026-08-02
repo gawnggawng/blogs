@@ -47,7 +47,7 @@ async function SearchResults({ searchParams }: Props) {
 
 export default function SearchPage({ searchParams }: Props) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-12">
+    <main className="mx-auto w-full max-w-4xl px-6 py-12">
       <h1 className="text-3xl font-semibold tracking-tight">Search</h1>
       <Suspense
         fallback={
