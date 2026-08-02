@@ -8,11 +8,7 @@ async function getInitialFeed() {
   "use cache";
   cacheTag("posts");
   cacheLife("max");
-  const result = await getFeedPage({ limit: 10 });
-  if (!result.ok) {
-    return { items: [], nextCursor: undefined };
-  }
-  return result.page;
+  return getFeedPage({ limit: 10 });
 }
 
 async function HomeFeed() {

@@ -1,4 +1,8 @@
-import type { ComponentType } from "react";
+import {
+  createElement,
+  type ComponentType,
+  type ReactElement,
+} from "react";
 
 import { BinarySearchDemo } from "@/components/demos/binary-search-demo";
 import { DebounceDemo } from "@/components/demos/debounce-demo";
@@ -29,9 +33,8 @@ export const demoEntries: DemoEntry[] = Object.values(demoRegistry);
 
 export function resolveDemo(key: string | null): {
   title: string;
-  component: ComponentType<{ demoKey?: string }>;
+  component: ComponentType;
   missing: boolean;
-  demoKey: string;
 } {
   if (key && key in demoRegistry) {
     const entry = demoRegistry[key as DemoKey];
@@ -39,14 +42,14 @@ export function resolveDemo(key: string | null): {
       title: entry.title,
       component: entry.component,
       missing: false,
-      demoKey: key,
     };
   }
   const demoKey = key ?? "";
   return {
     title: demoKey ? `Missing: ${demoKey}` : "Missing demo",
-    component: MissingDemo as ComponentType<{ demoKey?: string }>,
+    component: function MissingDemoMount(): ReactElement {
+      return createElement(MissingDemo, { demoKey });
+    },
     missing: true,
-    demoKey,
   };
 }

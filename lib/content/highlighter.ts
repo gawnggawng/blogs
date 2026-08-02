@@ -116,10 +116,9 @@ export function tokenizeCode(code: string, language: string): HighlightToken[] {
 
 export function highlightCodeHtml(code: string, language: string): string {
   const highlighter = getSyncHighlighter();
-  const lang = resolveLang(language);
   try {
     return highlighter.codeToHtml(code, {
-      lang,
+      lang: resolveLang(language),
       themes: {
         light: HIGHLIGHT_THEMES.light,
         dark: HIGHLIGHT_THEMES.dark,
@@ -127,17 +126,6 @@ export function highlightCodeHtml(code: string, language: string): string {
       defaultColor: false,
     });
   } catch {
-    try {
-      return highlighter.codeToHtml(code, {
-        lang: "text",
-        themes: {
-          light: HIGHLIGHT_THEMES.light,
-          dark: HIGHLIGHT_THEMES.dark,
-        },
-        defaultColor: false,
-      });
-    } catch {
-      return `<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`;
-    }
+    return `<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`;
   }
 }

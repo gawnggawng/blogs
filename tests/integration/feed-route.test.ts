@@ -94,6 +94,23 @@ describe("GET /api/posts", () => {
     ).toBe(false);
   });
 
+  it("returns a truncated excerpt instead of full plainText", async () => {
+    const longBody = "word ".repeat(80).trim();
+    await testDb.insert(posts).values({
+      slug: "long-body",
+      title: "Long",
+      body: emptyDoc(longBody),
+      plainText: longBody,
+      publishedAt: new Date("2026-07-01T00:00:00.000Z"),
+    });
+    const res = await GET(new Request("http://localhost/api/posts?limit=50"));
+    const body = await res.json();
+    const item = body.items.find((i: { slug: string }) => i.slug === "long-body");
+    expect(item.excerpt.endsWith("…")).toBe(true);
+    expect(item.excerpt.length).toBeLessThanOrEqual(181);
+    expect(item.plainText).toBeUndefined();
+  });
+
   it("returns 400 for an invalid cursor", async () => {
     const res = await GET(
       new Request("http://localhost/api/posts?cursor=not-valid"),

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { saveDraft } from '@/actions/posts';
 import { Input } from '@/components/ui/input';
-import { serializePostBody, type PostBody } from '@/lib/content/doc';
+import type { PostBody } from '@/lib/content/doc';
 
 import { editorExtensions } from './editor-extensions';
 import { insertUploadedImage } from './nodes/image';
@@ -94,7 +94,8 @@ export function PostEditor({
         const request = saveDraft({
           id: postId,
           title: titleRef.current,
-          body: serializePostBody(editor.getJSON()),
+          // Stringify so Flight does not keep client refs on nested attrs (tiptap#6653).
+          body: JSON.stringify(editor.getJSON()),
         }).then((result) => {
           if (seq === saveSeqRef.current) {
             setSaveState(result.ok ? 'saved' : 'error');
@@ -137,7 +138,7 @@ export function PostEditor({
           published={published}
           getDraft={() => ({
             title: titleRef.current,
-            body: serializePostBody(editor.getJSON()),
+            body: JSON.stringify(editor.getJSON()),
           })}
           awaitPendingSave={async () => {
             clearTimeout(timerRef.current);

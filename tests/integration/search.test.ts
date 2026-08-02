@@ -87,6 +87,25 @@ describe("GET /api/search", () => {
     await expect(res.json()).resolves.toEqual({ results: [] });
   });
 
+  it("omits HTML highlight markers from snippets", async () => {
+    await seedSearchPosts();
+    const res = await GET(
+      new Request("http://localhost/api/search?q=PostgreSQL"),
+    );
+    const body = await res.json();
+    for (const result of body.results as Array<{ snippet: string }>) {
+      expect(result.snippet).not.toMatch(/<\/?b>/i);
+    }
+  });
+
+  it("accepts oversized queries without error", async () => {
+    const res = await GET(
+      new Request(`http://localhost/api/search?q=${"a".repeat(5000)}`),
+    );
+    expect(res.status).toBe(200);
+    await expect(res.json()).resolves.toEqual({ results: [] });
+  });
+
   it("covers AE1: unpublished posts disappear from results", async () => {
     const [row] = await testDb
       .insert(posts)

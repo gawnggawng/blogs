@@ -10,11 +10,7 @@ import { demoEntries, resolveDemo } from "@/components/demos/registry";
 import { DemoBlock } from "@/lib/editor/demo-block";
 
 function DemoPreview({ demoKey }: Readonly<{ demoKey: string | null }>) {
-  const resolved = resolveDemo(demoKey);
-  const Component = resolved.component;
-  if (resolved.missing) {
-    return <Component demoKey={resolved.demoKey} />;
-  }
+  const { component: Component } = resolveDemo(demoKey);
   return <Component />;
 }
 

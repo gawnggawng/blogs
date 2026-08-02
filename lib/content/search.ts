@@ -7,27 +7,27 @@ export type SearchResult = {
   slug: string;
   title: string;
   snippet: string;
-  rank: number;
 };
+
+const MAX_QUERY_LENGTH = 200;
 
 export async function searchPublishedPosts(
   q: string,
 ): Promise<SearchResult[]> {
-  const query = q.trim();
+  const query = q.trim().slice(0, MAX_QUERY_LENGTH);
   if (!query) {
     return [];
   }
 
   const tsQuery = sql`websearch_to_tsquery('english', ${query})`;
-  const rank = sql<number>`ts_rank(${posts.searchVector}, ${tsQuery})`;
+  const rank = sql`ts_rank(${posts.searchVector}, ${tsQuery})`;
 
   try {
     return await db
       .select({
         slug: posts.slug,
         title: posts.title,
-        rank,
-        snippet: sql<string>`ts_headline('english', ${posts.plainText}, ${tsQuery}, 'MaxWords=20, MinWords=10')`,
+        snippet: sql<string>`regexp_replace(ts_headline('english', ${posts.plainText}, ${tsQuery}, 'MaxWords=20, MinWords=10'), '</?b>', '', 'gi')`,
       })
       .from(posts)
       .where(
@@ -38,8 +38,12 @@ export async function searchPublishedPosts(
       )
       .orderBy(desc(rank))
       .limit(20);
-  } catch {
-    // Malformed websearch input should not 500
-    return [];
+  } catch (error) {
+    // ponytail: only swallow tsquery syntax errors; real DB failures should surface
+    const message = error instanceof Error ? error.message : String(error);
+    if (/tsquery|syntax error/i.test(message)) {
+      return [];
+    }
+    throw error;
   }
 }

@@ -53,5 +53,3 @@ export const nodeMapping = {
     return <ArticleDemoEmbed demoKey={demoKey} />;
   },
 };
-
-export type { MappedNode };

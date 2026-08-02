@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -13,63 +13,60 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { SearchResult } from "@/lib/content/search";
 
-type SearchHit = {
-  slug: string;
-  title: string;
-  snippet: string;
-  rank: number;
-};
-
-type Props = {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-};
-
-export function SearchDialog({ open: openProp, onOpenChange }: Props) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const open = openProp ?? uncontrolledOpen;
-  const setOpen = onOpenChange ?? setUncontrolledOpen;
-
+export function SearchDialog() {
+  const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<SearchHit[]>([]);
+  const [results, setResults] = useState<SearchResult[]>([]);
   const [activeQuery, setActiveQuery] = useState("");
 
   const trimmed = query.trim();
   const showResults = trimmed.length > 0 && activeQuery === trimmed;
 
-  const runSearch = useEffectEvent(async (q: string) => {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-    if (!res.ok) {
-      setResults([]);
-      setActiveQuery(q);
-      return;
-    }
-    const body = (await res.json()) as { results: SearchHit[] };
-    setResults(body.results);
-    setActiveQuery(q);
-  });
-
   useEffect(() => {
     if (!open || !trimmed) {
       return;
     }
-    const id = window.setTimeout(() => {
-      void runSearch(trimmed);
+    const controller = new AbortController();
+    const id = window.setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/search?q=${encodeURIComponent(trimmed)}`,
+          { signal: controller.signal },
+        );
+        if (!res.ok) {
+          setResults([]);
+          setActiveQuery(trimmed);
+          return;
+        }
+        const body = (await res.json()) as { results: SearchResult[] };
+        setResults(body.results);
+        setActiveQuery(trimmed);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        setResults([]);
+        setActiveQuery(trimmed);
+      }
     }, 200);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      controller.abort();
+    };
   }, [open, trimmed]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen(!open);
+        setOpen((prev) => !prev);
       }
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, setOpen]);
+  }, []);
 
   return (
     <Dialog

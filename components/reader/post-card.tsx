@@ -2,12 +2,6 @@ import Link from "next/link";
 
 import type { FeedItem } from "@/lib/feed/query";
 
-function excerpt(text: string, max = 180): string {
-  const trimmed = text.trim().replace(/\s+/g, " ");
-  if (trimmed.length <= max) return trimmed;
-  return `${trimmed.slice(0, max).trimEnd()}…`;
-}
-
 export function PostCard({ post }: Readonly<{ post: FeedItem }>) {
   const date = new Date(post.publishedAt);
   return (
@@ -29,7 +23,7 @@ export function PostCard({ post }: Readonly<{ post: FeedItem }>) {
           })}
         </time>
       </p>
-      <p className="mt-3 text-muted-foreground">{excerpt(post.plainText)}</p>
+      <p className="mt-3 text-muted-foreground">{post.excerpt}</p>
     </article>
   );
 }
