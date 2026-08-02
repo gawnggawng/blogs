@@ -7,18 +7,7 @@ import {
   useState,
 } from "react";
 
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  filterSlashItems,
-  moveSlashIndex,
-  type SlashItem,
-} from "@/lib/editor/slash-items";
+import { type SlashItem } from "@/lib/editor/slash-items";
 
 export type SlashMenuHandle = {
   onKeyDown: (props: { event: KeyboardEvent }) => boolean;
@@ -27,30 +16,32 @@ export type SlashMenuHandle = {
 type SlashMenuProps = {
   items: SlashItem[];
   command: (item: SlashItem) => void;
-  query?: string;
 };
 
 export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
-  function SlashMenu({ items, command, query = "" }, ref) {
+  function SlashMenu({ items, command }, ref) {
     const [selectedIndex, setSelectedIndex] = useState(0);
-    const filtered = filterSlashItems(query, items);
 
     useEffect(() => {
       setSelectedIndex(0);
-    }, [query]);
+    }, [items]);
 
     useImperativeHandle(ref, () => ({
       onKeyDown: ({ event }) => {
         if (event.key === "ArrowUp") {
-          setSelectedIndex((i) => moveSlashIndex(i, filtered.length, "up"));
+          setSelectedIndex((i) =>
+            items.length ? (i - 1 + items.length) % items.length : 0,
+          );
           return true;
         }
         if (event.key === "ArrowDown") {
-          setSelectedIndex((i) => moveSlashIndex(i, filtered.length, "down"));
+          setSelectedIndex((i) =>
+            items.length ? (i + 1) % items.length : 0,
+          );
           return true;
         }
         if (event.key === "Enter") {
-          const item = filtered[selectedIndex];
+          const item = items[selectedIndex];
           if (item) {
             command(item);
           }
@@ -63,25 +54,39 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
       },
     }));
 
+    if (items.length === 0) {
+      return (
+        <p className="w-64 rounded-lg border border-border bg-popover p-2 text-sm text-muted-foreground shadow-md">
+          No blocks found
+        </p>
+      );
+    }
+
     return (
-      <Command className="w-64 rounded-lg border border-border shadow-md">
-        <CommandList>
-          <CommandEmpty>No blocks found</CommandEmpty>
-          <CommandGroup>
-            {filtered.map((item, index) => (
-              <CommandItem
-                key={item.title}
-                value={item.title}
-                data-selected={index === selectedIndex ? "true" : undefined}
-                className={index === selectedIndex ? "bg-muted" : undefined}
-                onSelect={() => command(item)}
-              >
-                {item.title}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </Command>
+      <ul
+        role="listbox"
+        className="w-64 rounded-lg border border-border bg-popover p-1 text-sm shadow-md"
+      >
+        {items.map((item, index) => (
+          <li
+            key={item.title}
+            role="option"
+            aria-selected={index === selectedIndex}
+          >
+            <button
+              type="button"
+              className={
+                index === selectedIndex
+                  ? "w-full rounded-md bg-muted px-2 py-1.5 text-left"
+                  : "w-full rounded-md px-2 py-1.5 text-left hover:bg-muted"
+              }
+              onClick={() => command(item)}
+            >
+              {item.title}
+            </button>
+          </li>
+        ))}
+      </ul>
     );
   },
 );

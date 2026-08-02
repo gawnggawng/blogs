@@ -3,11 +3,9 @@ import { ReactRenderer } from "@tiptap/react";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import tippy, { type Instance as TippyInstance } from "tippy.js";
 
-import {
-  SlashMenu,
-  type SlashMenuHandle,
-} from "@/components/editor/slash-menu";
-import { slashItems, type SlashItem } from "@/lib/editor/slash-items";
+import { filterSlashItems, type SlashItem } from "@/lib/editor/slash-items";
+
+import { SlashMenu, type SlashMenuHandle } from "./slash-menu";
 
 export const SlashCommand = Extension.create({
   name: "slashCommand",
@@ -17,12 +15,7 @@ export const SlashCommand = Extension.create({
       suggestion: {
         char: "/",
         startOfLine: false,
-        items: ({ query }: { query: string }) =>
-          slashItems.filter(
-            (item) =>
-              item.title.toLowerCase().includes(query.toLowerCase()) ||
-              item.keywords.some((k) => k.includes(query.toLowerCase())),
-          ),
+        items: ({ query }: { query: string }) => filterSlashItems(query),
         render: () => {
           let component: ReactRenderer<SlashMenuHandle> | null = null;
           let popup: TippyInstance[] | null = null;
@@ -31,10 +24,9 @@ export const SlashCommand = Extension.create({
             onStart: (props) => {
               component = new ReactRenderer(SlashMenu, {
                 props: {
-                  items: slashItems,
-                  query: props.query,
+                  items: props.items,
                   command: (item: SlashItem) => {
-                    props.command({ item });
+                    props.command({ item } as never);
                   },
                 },
                 editor: props.editor,
@@ -45,7 +37,8 @@ export const SlashCommand = Extension.create({
               }
 
               popup = tippy("body", {
-                getReferenceClientRect: props.clientRect as () => DOMRect,
+                getReferenceClientRect: () =>
+                  props.clientRect?.() ?? new DOMRect(),
                 appendTo: () => document.body,
                 content: component.element,
                 showOnCreate: true,
@@ -56,14 +49,14 @@ export const SlashCommand = Extension.create({
             },
             onUpdate: (props) => {
               component?.updateProps({
-                items: slashItems,
-                query: props.query,
+                items: props.items,
                 command: (item: SlashItem) => {
-                  props.command({ item });
+                  props.command({ item } as never);
                 },
               });
               popup?.[0]?.setProps({
-                getReferenceClientRect: props.clientRect as () => DOMRect,
+                getReferenceClientRect: () =>
+                  props.clientRect?.() ?? new DOMRect(),
               });
             },
             onKeyDown: (props) => {

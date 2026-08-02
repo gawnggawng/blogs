@@ -19,6 +19,3 @@ export const documentExtensions: Extensions = [
   }),
   DemoBlock,
 ];
-
-/** @deprecated Prefer documentExtensions or editorExtensions explicitly. */
-export const extensions = documentExtensions;

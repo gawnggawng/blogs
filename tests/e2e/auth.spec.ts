@@ -26,4 +26,15 @@ test.describe("author auth", () => {
     await expect(page.getByText(/invalid password/i)).toBeVisible();
     await expect(page).toHaveURL(/\/login/);
   });
+
+  test("login returns to the next path from the studio guard", async ({
+    page,
+  }) => {
+    await page.goto("/studio");
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await page.getByLabel(/^password$/i).fill("e2e-password");
+    await page.getByRole("button", { name: /sign in/i }).click();
+    await expect(page).toHaveURL(/\/studio$/);
+    await expect(page.getByRole("heading", { name: /^posts$/i })).toBeVisible();
+  });
 });

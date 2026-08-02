@@ -1,15 +1,16 @@
 "use server";
 
 import { eq } from "drizzle-orm";
+import { updateTag } from "next/cache";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
-import { requireAuthorSession } from "@/lib/auth/session";
+import { getAuthorSession } from "@/lib/auth/session";
 import { emptyDoc, type PostBody } from "@/lib/content/doc";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { extractPlainText } from "@/lib/editor/plain-text";
-import { slugifyTitle, uniqueSlug } from "@/lib/slug";
+import { slugifyTitle } from "@/lib/slug";
 
 export type ActionResult<T = void> =
   | { ok: true; data: T }
@@ -26,12 +27,57 @@ const saveSchema = z.object({
   body: bodySchema,
 });
 
-async function unauthorized<T = void>(): Promise<ActionResult<T>> {
+function unauthorized<T = void>(): ActionResult<T> {
   return { ok: false, error: "Unauthorized" };
 }
 
+function invalidatePosts(slug?: string): void {
+  updateTag("posts");
+  if (slug) {
+    updateTag(`post:${slug}`);
+  }
+}
+
+async function allocateSlug(
+  base: string,
+  currentSlug: string,
+): Promise<string> {
+  let candidate = base;
+  let n = 2;
+  for (;;) {
+    const [row] = await db
+      .select({ slug: posts.slug })
+      .from(posts)
+      .where(eq(posts.slug, candidate))
+      .limit(1);
+    if (!row || row.slug === currentSlug) {
+      return candidate;
+    }
+    candidate = `${base}-${n}`;
+    n += 1;
+  }
+}
+
+async function flushDraft(input: {
+  id: string;
+  title?: string;
+  body?: unknown;
+}): Promise<ActionResult> {
+  if (input.title === undefined && input.body === undefined) {
+    return { ok: true, data: undefined };
+  }
+  if (input.title === undefined || input.body === undefined) {
+    return { ok: false, error: "Invalid post payload." };
+  }
+  return saveDraft({
+    id: input.id,
+    title: input.title,
+    body: input.body,
+  });
+}
+
 export async function createPost(): Promise<ActionResult<{ id: string }>> {
-  if (!(await requireAuthorSession())) {
+  if (!(await getAuthorSession())) {
     return unauthorized();
   }
 
@@ -47,6 +93,7 @@ export async function createPost(): Promise<ActionResult<{ id: string }>> {
     publishedAt: null,
   });
 
+  invalidatePosts();
   return { ok: true, data: { id } };
 }
 
@@ -55,7 +102,7 @@ export async function saveDraft(input: {
   title: string;
   body: unknown;
 }): Promise<ActionResult> {
-  if (!(await requireAuthorSession())) {
+  if (!(await getAuthorSession())) {
     return unauthorized();
   }
 
@@ -71,10 +118,18 @@ export async function saveDraft(input: {
     .update(posts)
     .set({ title, body, plainText })
     .where(eq(posts.id, id))
-    .returning({ id: posts.id });
+    .returning({
+      id: posts.id,
+      slug: posts.slug,
+      publishedAt: posts.publishedAt,
+    });
 
   if (updated.length === 0) {
     return { ok: false, error: "Post not found." };
+  }
+
+  if (updated[0].publishedAt) {
+    invalidatePosts(updated[0].slug);
   }
 
   return { ok: true, data: undefined };
@@ -82,14 +137,25 @@ export async function saveDraft(input: {
 
 export async function publishPost(input: {
   id: string;
+  title?: string;
+  body?: unknown;
 }): Promise<ActionResult<{ slug: string }>> {
-  if (!(await requireAuthorSession())) {
+  if (!(await getAuthorSession())) {
     return unauthorized();
   }
 
   const idResult = z.string().uuid().safeParse(input.id);
   if (!idResult.success) {
     return { ok: false, error: "Invalid post id." };
+  }
+
+  const flushed = await flushDraft({
+    id: idResult.data,
+    title: input.title,
+    body: input.body,
+  });
+  if (!flushed.ok) {
+    return flushed;
   }
 
   const [post] = await db
@@ -103,12 +169,7 @@ export async function publishPost(input: {
 
   let slug = post.slug;
   if (post.slug.startsWith("draft-")) {
-    const base = slugifyTitle(post.title);
-    const existingRows = await db.select({ slug: posts.slug }).from(posts);
-    const existing = new Set(
-      existingRows.map((r) => r.slug).filter((s) => s !== post.slug),
-    );
-    slug = uniqueSlug(base, existing);
+    slug = await allocateSlug(slugifyTitle(post.title), post.slug);
   }
 
   const [updated] = await db
@@ -120,13 +181,16 @@ export async function publishPost(input: {
     .where(eq(posts.id, post.id))
     .returning();
 
+  invalidatePosts(updated.slug);
   return { ok: true, data: { slug: updated.slug } };
 }
 
 export async function unpublishPost(input: {
   id: string;
+  title?: string;
+  body?: unknown;
 }): Promise<ActionResult> {
-  if (!(await requireAuthorSession())) {
+  if (!(await getAuthorSession())) {
     return unauthorized();
   }
 
@@ -135,23 +199,33 @@ export async function unpublishPost(input: {
     return { ok: false, error: "Invalid post id." };
   }
 
+  const flushed = await flushDraft({
+    id: idResult.data,
+    title: input.title,
+    body: input.body,
+  });
+  if (!flushed.ok) {
+    return flushed;
+  }
+
   const updated = await db
     .update(posts)
     .set({ publishedAt: null })
     .where(eq(posts.id, idResult.data))
-    .returning({ id: posts.id });
+    .returning({ id: posts.id, slug: posts.slug });
 
   if (updated.length === 0) {
     return { ok: false, error: "Post not found." };
   }
 
+  invalidatePosts(updated[0].slug);
   return { ok: true, data: undefined };
 }
 
 export async function deletePost(input: {
   id: string;
 }): Promise<ActionResult> {
-  if (!(await requireAuthorSession())) {
+  if (!(await getAuthorSession())) {
     return unauthorized();
   }
 
@@ -163,11 +237,12 @@ export async function deletePost(input: {
   const deleted = await db
     .delete(posts)
     .where(eq(posts.id, idResult.data))
-    .returning({ id: posts.id });
+    .returning({ id: posts.id, slug: posts.slug });
 
   if (deleted.length === 0) {
     return { ok: false, error: "Post not found." };
   }
 
+  invalidatePosts(deleted[0].slug);
   return { ok: true, data: undefined };
 }

@@ -4,11 +4,12 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import { useEffect, useRef, useState } from "react";
 
 import { saveDraft } from "@/actions/posts";
-import { EditorToolbar } from "@/components/editor/toolbar";
-import { PublishControls } from "@/components/editor/publish-controls";
 import { Input } from "@/components/ui/input";
 import type { PostBody } from "@/lib/content/doc";
-import { editorExtensions } from "@/lib/editor/editor-extensions";
+
+import { editorExtensions } from "./editor-extensions";
+import { PublishControls } from "./publish-controls";
+import { EditorToolbar } from "./toolbar";
 
 import "tippy.js/dist/tippy.css";
 
@@ -30,6 +31,12 @@ export function PostEditor({
     "idle" | "saving" | "saved" | "error"
   >("idle");
   const titleRef = useRef(initialTitle);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
+  const scheduleSaveRef = useRef<() => void>(() => {});
+  const saveSeqRef = useRef(0);
+  const inflightRef = useRef<Promise<unknown> | null>(null);
 
   useEffect(() => {
     titleRef.current = title;
@@ -52,44 +59,39 @@ export function PostEditor({
       return;
     }
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-
-    const schedule = () => {
-      clearTimeout(timer);
-      timer = setTimeout(async () => {
+    const scheduleSave = () => {
+      clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(() => {
+        const seq = ++saveSeqRef.current;
         setSaveState("saving");
-        const body = editor.getJSON() as PostBody;
-        const result = await saveDraft({
+        const request = saveDraft({
           id: postId,
           title: titleRef.current,
-          body,
+          body: editor.getJSON() as PostBody,
+        }).then((result) => {
+          if (seq === saveSeqRef.current) {
+            setSaveState(result.ok ? "saved" : "error");
+          }
+          return result;
         });
-        setSaveState(result.ok ? "saved" : "error");
+        inflightRef.current = request.finally(() => {
+          if (inflightRef.current === request) {
+            inflightRef.current = null;
+          }
+        });
       }, 500);
     };
 
-    editor.on("update", schedule);
+    scheduleSaveRef.current = scheduleSave;
+    editor.on("update", scheduleSave);
+
     return () => {
-      clearTimeout(timer);
-      editor.off("update", schedule);
+      clearTimeout(timerRef.current);
+      saveSeqRef.current += 1;
+      scheduleSaveRef.current = () => {};
+      editor.off("update", scheduleSave);
     };
   }, [editor, postId]);
-
-  useEffect(() => {
-    if (!editor) {
-      return;
-    }
-    const timer = setTimeout(async () => {
-      setSaveState("saving");
-      const result = await saveDraft({
-        id: postId,
-        title,
-        body: editor.getJSON() as PostBody,
-      });
-      setSaveState(result.ok ? "saved" : "error");
-    }, 500);
-    return () => clearTimeout(timer);
-  }, [title, editor, postId]);
 
   if (!editor) {
     return <p className="text-sm text-muted-foreground">Loading editor…</p>;
@@ -103,11 +105,28 @@ export function PostEditor({
           {saveState === "saved" && "Saved"}
           {saveState === "error" && "Save failed"}
         </p>
-        <PublishControls postId={postId} published={published} />
+        <PublishControls
+          postId={postId}
+          published={published}
+          getDraft={() => ({
+            title: titleRef.current,
+            body: editor.getJSON() as PostBody,
+          })}
+          awaitPendingSave={async () => {
+            clearTimeout(timerRef.current);
+            const pending = inflightRef.current;
+            if (pending) {
+              await pending;
+            }
+          }}
+        />
       </div>
       <Input
         value={title}
-        onChange={(e) => setTitle(e.target.value)}
+        onChange={(e) => {
+          setTitle(e.target.value);
+          scheduleSaveRef.current();
+        }}
         aria-label="Post title"
         placeholder="Untitled"
         className="font-heading h-auto border-0 bg-transparent px-1 text-3xl font-semibold text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-3xl dark:bg-transparent"

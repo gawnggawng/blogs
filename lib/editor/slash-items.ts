@@ -38,22 +38,7 @@ export const slashItems: SlashItem[] = [
     keywords: ["code", "pre"],
     command: (editor) => editor.chain().focus().toggleCodeBlock().run(),
   },
-  {
-    title: "Image",
-    keywords: ["img", "picture"],
-    command: (editor) =>
-      editor.chain().focus().setImage({ src: "", alt: "" }).run(),
-  },
-  {
-    title: "Demo block",
-    keywords: ["demo", "interactive"],
-    command: (editor) =>
-      editor
-        .chain()
-        .focus()
-        .insertContent({ type: "demoBlock", attrs: { demoKey: null } })
-        .run(),
-  },
+  // ponytail: Image + Demo slash entries return when upload/demo UX exists
 ];
 
 export function filterSlashItems(
@@ -69,18 +54,4 @@ export function filterSlashItems(
       item.title.toLowerCase().includes(q) ||
       item.keywords.some((k) => k.includes(q)),
   );
-}
-
-export function moveSlashIndex(
-  index: number,
-  length: number,
-  direction: "up" | "down",
-): number {
-  if (length <= 0) {
-    return 0;
-  }
-  if (direction === "down") {
-    return (index + 1) % length;
-  }
-  return (index - 1 + length) % length;
 }

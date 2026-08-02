@@ -10,6 +10,10 @@ const sessionState = { authed: true };
 
 vi.mock("server-only", () => ({}));
 
+vi.mock("next/cache", () => ({
+  updateTag: vi.fn(),
+}));
+
 vi.mock("@/lib/db", () => ({
   get db() {
     return testDb;
@@ -23,7 +27,7 @@ vi.mock("@/lib/auth/session", async () => {
     );
   return {
     ...actual,
-    requireAuthorSession: async () =>
+    getAuthorSession: async () =>
       sessionState.authed ? { role: "author" as const, exp: 9999999999 } : null,
   };
 });
@@ -54,16 +58,18 @@ describe("posts actions", () => {
     if (!created.ok) throw new Error(created.error);
     const { id } = created.data;
 
-    await saveDraft({
+    const published = await publishPost({
       id,
       title: "Hello World",
       body: emptyDoc("First body"),
     });
-
-    const published = await publishPost({ id });
     expect(published).toMatchObject({ ok: true });
     if (!published.ok) throw new Error(published.error);
     expect(published.data.slug).toBe("hello-world");
+
+    const [live] = await testDb.select().from(posts).where(eq(posts.id, id));
+    expect(live.title).toBe("Hello World");
+    expect(live.plainText).toContain("First body");
 
     const [before] = await testDb.select().from(posts).where(eq(posts.id, id));
     const publishedAt = before.publishedAt;

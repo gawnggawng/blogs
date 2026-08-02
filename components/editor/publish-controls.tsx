@@ -5,13 +5,18 @@ import { useState, useTransition } from "react";
 
 import { publishPost, unpublishPost } from "@/actions/posts";
 import { Button } from "@/components/ui/button";
+import type { PostBody } from "@/lib/content/doc";
 
 export function PublishControls({
   postId,
   published,
+  getDraft,
+  awaitPendingSave,
 }: {
   postId: string;
   published: boolean;
+  getDraft: () => { title: string; body: PostBody };
+  awaitPendingSave: () => Promise<void>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -26,9 +31,11 @@ export function PublishControls({
         onClick={() => {
           setError(null);
           startTransition(async () => {
+            await awaitPendingSave();
+            const draft = getDraft();
             const result = published
-              ? await unpublishPost({ id: postId })
-              : await publishPost({ id: postId });
+              ? await unpublishPost({ id: postId, ...draft })
+              : await publishPost({ id: postId, ...draft });
             if (!result.ok) {
               setError(result.error);
               return;

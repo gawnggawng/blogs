@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 
 import { verifyPassword } from "@/lib/auth/password";
+import { safeStudioNext } from "@/lib/auth/safe-next";
 import {
   clearSessionCookie,
   createSessionCookie,
@@ -23,7 +24,7 @@ export async function login(
   }
 
   await createSessionCookie();
-  redirect("/studio");
+  redirect(safeStudioNext(formData.get("next")));
 }
 
 export async function logout(): Promise<void> {

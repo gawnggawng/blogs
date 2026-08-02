@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  filterSlashItems,
-  moveSlashIndex,
-  slashItems,
-} from "@/lib/editor/slash-items";
+import { filterSlashItems, slashItems } from "@/lib/editor/slash-items";
 
 describe("filterSlashItems", () => {
   it("filters by title or keywords", () => {
@@ -16,11 +12,9 @@ describe("filterSlashItems", () => {
   it("returns an empty array when nothing matches", () => {
     expect(filterSlashItems("zzzz-nope", slashItems)).toEqual([]);
   });
-});
 
-describe("moveSlashIndex", () => {
-  it("wraps at both ends", () => {
-    expect(moveSlashIndex(0, 3, "up")).toBe(2);
-    expect(moveSlashIndex(2, 3, "down")).toBe(0);
+  it("omits Image and Demo stubs until those features ship", () => {
+    expect(slashItems.map((i) => i.title)).not.toContain("Image");
+    expect(slashItems.map((i) => i.title)).not.toContain("Demo block");
   });
 });

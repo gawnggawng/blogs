@@ -10,14 +10,6 @@ import {
   type SessionPayload,
 } from "@/lib/auth/session-token";
 
-export {
-  decryptSession,
-  encryptSession,
-  SESSION_COOKIE,
-  SESSION_MAX_AGE_SECONDS,
-  type SessionPayload,
-};
-
 export async function createSessionCookie(): Promise<void> {
   const token = await encryptSession({ role: "author" });
   const jar = await cookies();
@@ -46,8 +38,4 @@ export async function requireAuthor(): Promise<SessionPayload> {
     redirect("/login");
   }
   return session;
-}
-
-export async function requireAuthorSession(): Promise<SessionPayload | null> {
-  return getAuthorSession();
 }
