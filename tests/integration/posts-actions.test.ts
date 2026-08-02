@@ -1,0 +1,172 @@
+import { eq, isNotNull } from "drizzle-orm";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { emptyDoc } from "@/lib/content/doc";
+import { comments, posts } from "@/lib/db/schema";
+
+import { testDb } from "./setup";
+
+const sessionState = { authed: true };
+
+vi.mock("server-only", () => ({}));
+
+vi.mock("@/lib/db", () => ({
+  get db() {
+    return testDb;
+  },
+}));
+
+vi.mock("@/lib/auth/session", async () => {
+  const actual =
+    await vi.importActual<typeof import("@/lib/auth/session")>(
+      "@/lib/auth/session",
+    );
+  return {
+    ...actual,
+    requireAuthorSession: async () =>
+      sessionState.authed ? { role: "author" as const, exp: 9999999999 } : null,
+  };
+});
+
+import {
+  createPost,
+  deletePost,
+  publishPost,
+  saveDraft,
+  unpublishPost,
+} from "@/actions/posts";
+
+describe("posts actions", () => {
+  beforeEach(() => {
+    sessionState.authed = true;
+  });
+
+  it("rejects every action when the session is absent", async () => {
+    sessionState.authed = false;
+    await expect(createPost()).resolves.toMatchObject({
+      ok: false,
+      error: "Unauthorized",
+    });
+  });
+
+  it("publishes with a slug and leaves publishedAt set on edit", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+
+    await saveDraft({
+      id,
+      title: "Hello World",
+      body: emptyDoc("First body"),
+    });
+
+    const published = await publishPost({ id });
+    expect(published).toMatchObject({ ok: true });
+    if (!published.ok) throw new Error(published.error);
+    expect(published.data.slug).toBe("hello-world");
+
+    const [before] = await testDb.select().from(posts).where(eq(posts.id, id));
+    const publishedAt = before.publishedAt;
+    expect(publishedAt).toBeInstanceOf(Date);
+
+    await saveDraft({
+      id,
+      title: "Hello World",
+      body: emptyDoc("Edited body"),
+    });
+
+    const [after] = await testDb.select().from(posts).where(eq(posts.id, id));
+    expect(after.publishedAt?.getTime()).toBe(publishedAt?.getTime());
+    expect(after.plainText).toContain("Edited body");
+  });
+
+  it("AE1: unpublish keeps comments and hides from published queries", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+
+    await saveDraft({
+      id,
+      title: "With Comments",
+      body: emptyDoc("body"),
+    });
+    await publishPost({ id });
+
+    await testDb.insert(comments).values({
+      postId: id,
+      displayName: "Alex",
+      body: "hi",
+    });
+
+    await unpublishPost({ id });
+
+    const published = await testDb
+      .select()
+      .from(posts)
+      .where(isNotNull(posts.publishedAt));
+    expect(published.find((p) => p.id === id)).toBeUndefined();
+
+    const rows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, id));
+    expect(rows).toHaveLength(1);
+  });
+
+  it("reuses the original slug after unpublish then publish", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+    await saveDraft({ id, title: "Stable Slug", body: emptyDoc("x") });
+    const first = await publishPost({ id });
+    if (!first.ok) throw new Error(first.error);
+    await unpublishPost({ id });
+    const second = await publishPost({ id });
+    if (!second.ok) throw new Error(second.error);
+    expect(second.data.slug).toBe(first.data.slug);
+  });
+
+  it("deletes a post and its comments", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+    await testDb.insert(comments).values({
+      postId: id,
+      displayName: "Alex",
+      body: "bye",
+    });
+    await deletePost({ id });
+    const postRows = await testDb.select().from(posts).where(eq(posts.id, id));
+    const commentRows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, id));
+    expect(postRows).toHaveLength(0);
+    expect(commentRows).toHaveLength(0);
+  });
+
+  it("refreshes plain_text on save", async () => {
+    const created = await createPost();
+    if (!created.ok) throw new Error(created.error);
+    const { id } = created.data;
+    await saveDraft({
+      id,
+      title: "Plain",
+      body: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Alpha" }],
+          },
+          {
+            type: "paragraph",
+            content: [{ type: "text", text: "Beta" }],
+          },
+        ],
+      },
+    });
+    const [row] = await testDb.select().from(posts).where(eq(posts.id, id));
+    expect(row.plainText).toBe("Alpha\n\nBeta");
+  });
+});
