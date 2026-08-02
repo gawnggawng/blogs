@@ -52,7 +52,7 @@ export function PostEditor({
     immediatelyRender: false,
     editorProps: {
       attributes: {
-        class: 'typeset typeset-article min-h-[20rem] px-1 py-4 focus:outline-none',
+        class: 'typeset typeset-article min-h-[18rem] focus:outline-none',
       },
       handlePaste(_view, event) {
         const file = takeImageFile(event.clipboardData);
@@ -130,8 +130,8 @@ export function PostEditor({
   }
 
   return (
-    <div className='flex flex-col gap-4'>
-      <div className='flex flex-wrap items-center justify-between gap-3'>
+    <div className='flex flex-col gap-3'>
+      <div className='flex flex-wrap items-center justify-between gap-3 px-0.5'>
         <p className='text-xs text-muted-foreground' aria-live='polite'>
           {saveState === 'saving' && 'Saving…'}
           {saveState === 'saved' && 'Saved'}
@@ -153,18 +153,24 @@ export function PostEditor({
           }}
         />
       </div>
-      <Input
-        value={title}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          scheduleSaveRef.current();
-        }}
-        aria-label='Post title'
-        placeholder='Untitled'
-        className='font-heading h-auto border-0 bg-transparent px-1 text-3xl font-semibold text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 md:text-3xl dark:bg-transparent'
-      />
-      <EditorToolbar editor={editor} />
-      <EditorContent editor={editor} />
+      <div className='overflow-hidden rounded-lg border border-border bg-card text-card-foreground shadow-lg ring-1 ring-foreground/10'>
+        <div className='border-b border-border px-4 py-3'>
+          <Input
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              scheduleSaveRef.current();
+            }}
+            aria-label='Post title'
+            placeholder='Untitled'
+            className='font-heading h-auto border-0 bg-transparent px-0 text-2xl font-semibold text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-3xl dark:bg-transparent'
+          />
+        </div>
+        <EditorToolbar editor={editor} />
+        <div className='px-4 py-5 sm:px-5 sm:py-6'>
+          <EditorContent editor={editor} />
+        </div>
+      </div>
     </div>
   );
 }
