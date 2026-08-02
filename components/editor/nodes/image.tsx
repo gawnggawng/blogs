@@ -42,10 +42,16 @@ export async function uploadEditorImage(
 export async function insertUploadedImage(
   editor: Editor,
   file: File,
+  position?: number,
 ): Promise<boolean> {
   try {
     const { url, alt } = await uploadEditorImage(file);
-    return editor.chain().focus().setImage({ src: url, alt }).run();
+    const image = { type: "image" as const, attrs: { src: url, alt } };
+    const chain = editor.chain().focus();
+    if (position !== undefined) {
+      return chain.insertContentAt(position, image).run();
+    }
+    return chain.setImage({ src: url, alt }).run();
   } catch (error) {
     window.alert(error instanceof Error ? error.message : "Upload failed");
     return false;

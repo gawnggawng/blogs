@@ -59,7 +59,7 @@ export function PostEditor({
         });
         return true;
       },
-      handleDrop(_view, event) {
+      handleDrop(view, event) {
         const file = [...(event.dataTransfer?.files ?? [])].find((f) =>
           f.type.startsWith('image/'),
         );
@@ -68,8 +68,12 @@ export function PostEditor({
           return false;
         }
         event.preventDefault();
+        const position = view.posAtCoords({
+          left: event.clientX,
+          top: event.clientY,
+        })?.pos;
         void import('./nodes/image').then(({ insertUploadedImage }) => {
-          void insertUploadedImage(current, file);
+          void insertUploadedImage(current, file, position);
         });
         return true;
       },
