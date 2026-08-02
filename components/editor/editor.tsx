@@ -55,7 +55,11 @@ export function PostEditor({
         }
         event.preventDefault();
         void import('./nodes/image').then(({ insertUploadedImage }) => {
-          void insertUploadedImage(current, file);
+          const editor = editorRef.current;
+          if (!editor) {
+            return;
+          }
+          void insertUploadedImage(editor, file);
         });
         return true;
       },
@@ -73,7 +77,11 @@ export function PostEditor({
           top: event.clientY,
         })?.pos;
         void import('./nodes/image').then(({ insertUploadedImage }) => {
-          void insertUploadedImage(current, file, position);
+          const editor = editorRef.current;
+          if (!editor) {
+            return;
+          }
+          void insertUploadedImage(editor, file, position);
         });
         return true;
       },

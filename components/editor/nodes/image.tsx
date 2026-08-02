@@ -39,6 +39,23 @@ export async function uploadEditorImage(
   return { url: blob.url, alt };
 }
 
+function resolveImageInsertPosition(
+  editor: Editor,
+  position: number | undefined,
+): number | undefined {
+  if (position === undefined) {
+    return undefined;
+  }
+  if (editor.isDestroyed || !editor.isEditable) {
+    return undefined;
+  }
+  const docSize = editor.state.doc.content.size;
+  if (position < 0 || position > docSize) {
+    return undefined;
+  }
+  return position;
+}
+
 export async function insertUploadedImage(
   editor: Editor,
   file: File,
@@ -46,10 +63,14 @@ export async function insertUploadedImage(
 ): Promise<boolean> {
   try {
     const { url, alt } = await uploadEditorImage(file);
+    if (editor.isDestroyed || !editor.isEditable) {
+      return false;
+    }
     const image = { type: "image" as const, attrs: { src: url, alt } };
     const chain = editor.chain().focus();
-    if (position !== undefined) {
-      return chain.insertContentAt(position, image).run();
+    const insertAt = resolveImageInsertPosition(editor, position);
+    if (insertAt !== undefined) {
+      return chain.insertContentAt(insertAt, image).run();
     }
     return chain.setImage({ src: url, alt }).run();
   } catch (error) {
