@@ -1,16 +1,16 @@
+import type { Extensions } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import StarterKit from "@tiptap/starter-kit";
-import type { Extensions } from "@tiptap/core";
 
 import { DemoBlock } from "@/lib/editor/demo-block";
+import { SlashCommand } from "@/lib/editor/slash-command";
 
 /**
- * Single extension list for the editor, plain-text extractor, and static renderer.
- * Never declare a parallel extensions array elsewhere.
+ * Document schema shared by the editor, plain-text extractor, and static renderer.
+ * Never declare a parallel schema array elsewhere.
  */
-export const extensions: Extensions = [
+export const documentExtensions: Extensions = [
   StarterKit.configure({
-    // Code block behaviour (Shiki) is layered in U9; schema stays codeBlock.
     codeBlock: {},
   }),
   Image.configure({
@@ -19,3 +19,12 @@ export const extensions: Extensions = [
   }),
   DemoBlock,
 ];
+
+/** Editor-only extensions (suggestion UI). Do not use for generateText. */
+export const editorExtensions: Extensions = [
+  ...documentExtensions,
+  SlashCommand,
+];
+
+/** @deprecated Prefer documentExtensions or editorExtensions explicitly. */
+export const extensions = documentExtensions;
