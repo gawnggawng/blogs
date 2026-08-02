@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+
+import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export default function ReaderLayout({
@@ -17,6 +20,9 @@ export default function ReaderLayout({
       <div id="main" className="flex flex-1 flex-col">
         {children}
       </div>
+      <Suspense fallback={null}>
+        <SiteFooter />
+      </Suspense>
     </>
   );
 }
