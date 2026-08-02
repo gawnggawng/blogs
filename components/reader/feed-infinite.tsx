@@ -3,10 +3,8 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { EmptyFeed } from "@/components/reader/empty-feed";
-import { FeaturedPost } from "@/components/reader/featured-post";
+import { FeedRow } from "@/components/reader/feed-row";
 import { FeedSkeleton } from "@/components/reader/feed-skeleton";
-import { PostListItem } from "@/components/reader/post-list-item";
 import type { FeedPage } from "@/lib/feed/query";
 
 async function fetchFeedPage({
@@ -59,16 +57,25 @@ export function FeedInfinite({
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
 
   if (items.length === 0) {
-    return <EmptyFeed />;
+    return (
+      <div className="py-20 text-center">
+        <p className="text-lg font-medium tracking-tight text-foreground">
+          No published posts yet
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          New writing will show up here when it ships.
+        </p>
+      </div>
+    );
   }
 
   const [featured, ...rest] = items;
 
   return (
     <div>
-      <FeaturedPost post={featured} />
+      <FeedRow post={featured} featured />
       {rest.map((post) => (
-        <PostListItem key={post.id} post={post} />
+        <FeedRow key={post.id} post={post} />
       ))}
       <div ref={sentinelRef} className="h-8" aria-hidden />
       {isFetchingNextPage ? <FeedSkeleton rows={2} /> : null}

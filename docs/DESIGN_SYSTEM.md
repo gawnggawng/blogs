@@ -67,8 +67,7 @@ bunx shadcn@latest add <component>
 Base UI composition uses the `render` prop, not `asChild`. Put variants in
 `cva`, not one-off `className` overrides at call sites.
 
-Custom reader pieces: `FeaturedPost`, `PostListItem`, `EmptyFeed`,
-`FeedSkeleton`, `SiteHeader`, `SiteFooter`.
+Custom reader pieces: `FeedRow`, `FeedSkeleton`, `SiteHeader`.
 
 ## Motion
 

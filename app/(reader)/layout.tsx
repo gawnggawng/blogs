@@ -1,4 +1,3 @@
-import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 
 export default function ReaderLayout({
@@ -18,7 +17,12 @@ export default function ReaderLayout({
       <div id="main" className="flex flex-1 flex-col">
         {children}
       </div>
-      <SiteFooter />
+      <footer className="mt-auto border-t border-border/80">
+        <div className="mx-auto flex w-full max-w-4xl flex-col gap-1 px-4 py-8 text-sm text-muted-foreground sm:px-6">
+          <p>Software engineering notes and posts.</p>
+          <p>© {new Date().getFullYear()} Engineering Blog</p>
+        </div>
+      </footer>
     </>
   );
 }

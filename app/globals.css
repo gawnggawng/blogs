@@ -144,19 +144,6 @@ html.dark .shiki span {
 }
 
 @layer utilities {
-  .editorial-link {
-    @apply text-foreground transition-colors duration-200;
-    text-decoration-line: underline;
-    text-decoration-color: transparent;
-    text-underline-offset: 0.18em;
-    text-decoration-thickness: 1px;
-  }
-
-  .editorial-link:hover {
-    @apply text-primary;
-    text-decoration-color: var(--primary);
-  }
-
   .feed-enter {
     animation: feed-enter 220ms ease-out both;
   }
@@ -174,15 +161,7 @@ html.dark .shiki span {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .editorial-link {
-    transition: none;
-  }
-
   .feed-enter {
     animation: none;
-  }
-
-  .theme-toggle-icon {
-    transition: none !important;
   }
 }
