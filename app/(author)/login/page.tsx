@@ -27,7 +27,7 @@ export default function LoginPage({
 }) {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center px-6 py-16">
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">
+      <h1 className="text-2xl font-semibold tracking-tight">
         Author sign in
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">

@@ -46,7 +46,7 @@ export function PostList({ posts }: { posts: PostListItem[] }) {
           <div className="min-w-0">
             <Link
               href={`/studio/posts/${post.id}`}
-              className="font-medium text-foreground underline-offset-4 hover:underline"
+              className="font-medium text-foreground transition-colors hover:text-primary"
             >
               {post.title || "Untitled"}
             </Link>
