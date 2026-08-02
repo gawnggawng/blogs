@@ -49,7 +49,19 @@ export const slashItems: SlashItem[] = [
       );
     },
   },
-  // ponytail: Demo slash entry returns when demo UX exists
+  {
+    title: "Demo",
+    keywords: ["demo", "interactive", "embed"],
+    command: (editor) =>
+      editor
+        .chain()
+        .focus()
+        .insertContent({
+          type: "demoBlock",
+          attrs: { demoKey: "debounce" },
+        })
+        .run(),
+  },
 ];
 
 export function filterSlashItems(

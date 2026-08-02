@@ -13,8 +13,8 @@ describe("filterSlashItems", () => {
     expect(filterSlashItems("zzzz-nope", slashItems)).toEqual([]);
   });
 
-  it("includes Image and omits Demo until that feature ships", () => {
+  it("includes Image and Demo slash items", () => {
     expect(slashItems.map((i) => i.title)).toContain("Image");
-    expect(slashItems.map((i) => i.title)).not.toContain("Demo block");
+    expect(slashItems.map((i) => i.title)).toContain("Demo");
   });
 });

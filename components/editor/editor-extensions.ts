@@ -2,8 +2,8 @@ import type { Extensions } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
 import { CodeBlockHighlighted } from "@/components/editor/nodes/code-block";
+import { DemoBlockNode } from "@/components/editor/nodes/demo-block";
 import { ImageBlock } from "@/components/editor/nodes/image";
-import { DemoBlock } from "@/lib/editor/demo-block";
 
 import { SlashCommand } from "./slash-command";
 
@@ -14,6 +14,6 @@ export const editorExtensions: Extensions = [
   }),
   CodeBlockHighlighted,
   ImageBlock,
-  DemoBlock,
+  DemoBlockNode,
   SlashCommand,
 ];
