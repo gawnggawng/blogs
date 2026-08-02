@@ -12,27 +12,27 @@ Self-hosted Next.js blog: author writes in a rich-text studio; readers browse, s
 ## Local setup
 
 ```bash
-pnpm install
+bun install
 cp .env.example .env
 docker compose up -d
-pnpm db:migrate
-pnpm db:seed
-pnpm dev
+bun run db:migrate
+bun run db:seed
+bun run dev
 ```
 
 ### Scripts
 
 | Script | Purpose |
 | --- | --- |
-| `pnpm dev` | Dev server |
-| `pnpm build` / `pnpm start` | Production build and serve |
-| `pnpm lint` | ESLint |
-| `pnpm test` | Vitest unit tests |
-| `pnpm test:integration` | Database-backed Vitest (needs Docker) |
-| `pnpm test:e2e` | Playwright against a production build |
-| `pnpm db:generate` | Generate Drizzle migrations from schema |
-| `pnpm db:migrate` | Apply migrations |
-| `pnpm db:seed` | Seed sample posts and comments |
+| `bun run dev` | Dev server |
+| `bun run build` / `bun run start` | Production build and serve |
+| `bun run lint` | ESLint |
+| `bun run test` | Vitest unit tests |
+| `bun run test:integration` | Database-backed Vitest (needs Docker) |
+| `bun run test:e2e` | Playwright against a production build |
+| `bun run db:generate` | Generate Drizzle migrations from schema |
+| `bun run db:migrate` | Apply migrations |
+| `bun run db:seed` | Seed sample posts and comments |
 
 ## Environment
 

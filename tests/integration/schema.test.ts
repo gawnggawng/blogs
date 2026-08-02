@@ -159,9 +159,8 @@ describe("migrations", () => {
     const before = fs.readdirSync(migrationsCopy).sort();
 
     execFileSync(
-      "pnpm",
+      "bunx",
       [
-        "exec",
         "drizzle-kit",
         "generate",
         "--dialect",

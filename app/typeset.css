@@ -43,7 +43,9 @@
   .typeset :where(h1, h2, h3, h4, h5, h6) {
     font-family: var(--typeset-font-heading);
     font-weight: 600;
-    letter-spacing: -0.02em;
+    /* Serif headings need less tightening than the geometric sans this scale
+       was originally drawn against. */
+    letter-spacing: -0.01em;
     line-height: 1.25;
     color: var(--foreground);
     margin-block-start: calc(var(--typeset-flow) * 1.75);
@@ -77,14 +79,14 @@
   }
 
   .typeset :where(a) {
-    color: var(--foreground);
+    color: var(--primary);
     text-decoration: underline;
     text-underline-offset: 0.18em;
-    text-decoration-color: color-mix(in oklch, var(--foreground) 35%, transparent);
+    text-decoration-color: color-mix(in oklch, var(--primary) 40%, transparent);
   }
 
   .typeset :where(a:hover) {
-    text-decoration-color: var(--foreground);
+    text-decoration-color: var(--primary);
   }
 
   .typeset :where(strong) {

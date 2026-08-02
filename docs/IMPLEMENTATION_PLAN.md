@@ -243,7 +243,7 @@ flowchart TB
 
 ### Assumptions
 
-- Package manager is `pnpm` (10.24 is installed). Node 24.11 exceeds the Next.js 16 floor of 20.9.
+- Package manager is `bun` (1.3+). Node 24.11 exceeds the Next.js 16 floor of 20.9.
 - Local development runs Postgres in Docker; Neon is used for preview and production only. Tests run against a separate database on the same Docker instance.
 - The admin credential is an argon2 or bcrypt hash held in an environment variable. There is no registration flow and no password reset.
 - Two example demo components ship at launch so the registry pattern is proven end to end.
@@ -331,8 +331,8 @@ drizzle.config.ts
 - **Dependencies:** None.
 - **Files:** `package.json`, `next.config.ts`, `tsconfig.json`, `app/layout.tsx`, `app/globals.css`, `components.json`, `lib/env.ts`, `vitest.config.mts`, `playwright.config.ts`, `tests/unit/env.test.ts`, `tests/e2e/smoke.spec.ts`, `.gitignore`, `.env.example`, `README.md`
 - **Approach:**
-  1. `pnpm create next-app@latest . --yes` — TypeScript, Tailwind 4, App Router, Turbopack, `@/*` alias. It initialises git itself.
-  2. `pnpm dlx shadcn@latest init` with Base UI as the component base; pick a roomy style, since the primary surface is long-form reading.
+  1. `bunx create-next-app@latest . --yes` — TypeScript, Tailwind 4, App Router, Turbopack, `@/*` alias. It initialises git itself.
+  2. `bunx shadcn@latest init` with Base UI as the component base; pick a roomy style, since the primary surface is long-form reading.
   3. Enable `cacheComponents: true` in `next.config.ts` now, not later (KTD7). It changes the default rendering model, so every subsequent unit must be built and verified under it.
   4. Vitest 4 with `@vitejs/plugin-react`, `vite-tsconfig-paths`, jsdom, and React Testing Library. The tsconfig-paths plugin is what makes the `@/*` alias resolve in tests.
   5. Playwright with `baseURL` and a `webServer` entry running a production build, so end-to-end tests never depend on dev-mode behaviour.
@@ -342,7 +342,7 @@ drizzle.config.ts
 - **Test scenarios:**
   - Env parsing throws a named error when a required variable is absent, and returns a typed object when all are present.
   - End to end: the home route responds 200 against a production build.
-- **Verification:** `pnpm dev`, `pnpm build`, `pnpm lint`, `pnpm vitest run`, and `pnpm playwright test` all succeed on the scaffold.
+- **Verification:** `bun run dev`, `bun run build`, `bun run lint`, `bun run test`, and `bun run test:e2e` all succeed on the scaffold.
 
 #### U2. Database, schema, migrations, and seed data
 
@@ -366,7 +366,7 @@ drizzle.config.ts
   - Generated ids sort chronologically when ordered as `uuid`.
   - `drizzle-kit generate` on an unchanged schema produces no new migration file.
   - Two tests writing the same table do not observe each other's rows.
-- **Verification:** `docker compose up -d`, then migrations apply cleanly to an empty database, `pnpm db:seed` populates it, and the integration tests pass.
+- **Verification:** `docker compose up -d`, then migrations apply cleanly to an empty database, `bun run db:seed` populates it, and the integration tests pass.
 
 #### U3. Theming, typography, app shell, and boundaries
 
@@ -736,13 +736,13 @@ Each unit here delivers the editor half of its feature. The corresponding publis
 
 | Gate                | Command                                   | Applies to                               | Done signal                                                              |
 | ------------------- | ----------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------ |
-| Types               | `pnpm tsc --noEmit`                       | All units                                | No errors                                                                |
-| Lint                | `pnpm lint`                               | All units                                | No errors                                                                |
-| Unit tests          | `pnpm vitest run tests/unit`              | U1, U3, U4, U6, U7, U8, U9, U11, U13     | All green                                                                |
-| Integration tests   | `pnpm vitest run tests/integration`       | U2, U6, U10, U12, U13, U14, U15, U16     | All green against the test database                                      |
-| End-to-end tests    | `pnpm playwright test`                    | U1, U3, U5, U12, U13, U14, U15, U16, U17 | All green                                                                |
-| Production build    | `pnpm build`                              | U1, U12, U17                             | Completes with `cacheComponents` on, including against an empty database |
-| Migrations          | `pnpm drizzle-kit migrate`                | U2, U14, U16                             | Applies cleanly to an empty database                                     |
+| Types               | `bunx tsc --noEmit`                       | All units                                | No errors                                                                |
+| Lint                | `bun run lint`                            | All units                                | No errors                                                                |
+| Unit tests          | `bun run test`                            | U1, U3, U4, U6, U7, U8, U9, U11, U13     | All green                                                                |
+| Integration tests   | `bun run test:integration`                | U2, U6, U10, U12, U13, U14, U15, U16     | All green against the test database                                      |
+| End-to-end tests    | `bun run test:e2e`                        | U1, U3, U5, U12, U13, U14, U15, U16, U17 | All green                                                                |
+| Production build    | `bun run build`                           | U1, U12, U17                             | Completes with `cacheComponents` on, including against an empty database |
+| Migrations          | `bun run db:migrate`                      | U2, U14, U16                             | Applies cleanly to an empty database                                     |
 | Reader bundle audit | Inspect the article route's client chunks | U12                                      | No Tiptap or ProseMirror editor code present                             |
 
 Async Server Components cannot be unit tested today — this is an upstream capability gap, not a configuration mistake. The article page, the feed page, and the publish flow are therefore covered by Playwright rather than Vitest. Do not reach for `render(await Page())`; it misrepresents how Server Components render and breaks across React minors.

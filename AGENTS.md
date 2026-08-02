@@ -14,32 +14,32 @@ Self-hosted Next.js 16 blog. A single author writes posts in a rich-text studio;
 
 ## Setup
 
-Requires Node 24+ and pnpm 10 (pnpm only — do not introduce `npm` or `yarn` lockfiles). Docker is required for anything touching the database.
+Requires Node 24+ and Bun 1.3+ (bun only — do not introduce `npm`, `yarn`, or `pnpm` lockfiles). Docker is required for anything touching the database.
 
 ```bash
-pnpm install
+bun install
 cp .env.example .env
 docker compose up -d
-pnpm db:migrate && pnpm db:seed
-pnpm dev
+bun run db:migrate && bun run db:seed
+bun run dev
 ```
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `pnpm dev` | Dev server |
-| `pnpm build` / `pnpm start` | Production build and serve |
-| `pnpm lint` | ESLint (`next lint` was removed in Next 16) |
-| `pnpm tsc --noEmit` | Type check |
-| `pnpm test` | Vitest unit tests only (`tests/unit`, jsdom) |
-| `pnpm test:integration` | Vitest DB tests (`tests/integration`, node) — needs Docker |
-| `pnpm test:e2e` | Playwright — builds and serves production |
-| `pnpm db:generate` | Generate a Drizzle migration from schema changes |
-| `pnpm db:migrate` | Apply migrations |
-| `pnpm db:seed` | Reset and seed local data |
+| `bun run dev` | Dev server |
+| `bun run build` / `bun run start` | Production build and serve |
+| `bun run lint` | ESLint (`next lint` was removed in Next 16) |
+| `bunx tsc --noEmit` | Type check |
+| `bun run test` | Vitest unit tests only (`tests/unit`, jsdom) |
+| `bun run test:integration` | Vitest DB tests (`tests/integration`, node) — needs Docker |
+| `bun run test:e2e` | Playwright — builds and serves production |
+| `bun run db:generate` | Generate a Drizzle migration from schema changes |
+| `bun run db:migrate` | Apply migrations |
+| `bun run db:seed` | Reset and seed local data |
 
-There is no single "run everything" script. Before calling work done, run the gates that apply: type check, lint, unit, integration, e2e, and `pnpm build`.
+There is no single "run everything" script. Before calling work done, run the gates that apply: type check, lint, unit, integration, e2e, and `bun run build`.
 
 ## Layout
 
@@ -62,13 +62,14 @@ Match the existing files: double quotes, semicolons, named exports for library c
 - **Post state** is derived from `published_at` being null. Do not add a status column; one source of truth (U6).
 - **Reads use Route Handlers; mutations use Server Actions** (KTD8). Server Actions dispatch serially and strand concurrent client queries, so the feed and search must not fetch through them.
 - **Caching**: `cacheComponents` is on. Cached reads use `use cache` with `cacheTag` and `cacheLife('max')`; every mutating action must call `updateTag`. With no timer, a mutation that skips invalidation never surfaces its change (KTD7).
-- **UI**: add shadcn components with the CLI (`pnpm dlx shadcn@latest add ...`) rather than hand-writing into `components/ui/`. This project is on Base UI, so composition uses the `render` prop, not `asChild`.
-- **Article typography** comes from the `typeset` classes in `app/typeset.css` (KTD6), not `@tailwindcss/typography`. Component library is for chrome; the article body is the typographic scale.
+- **UI**: add shadcn components with the CLI (`bunx shadcn@latest add ...`) rather than hand-writing into `components/ui/`. This project is on Base UI, so composition uses the `render` prop, not `asChild`.
+- **Theme**: `docs/DESIGN_SYSTEM.md` is the authority on colour, type, and spacing. Never write a raw colour in a component — recolouring must be possible by editing tokens in `app/globals.css` alone. Terracotta (`--primary`) is reserved for links, focus, and primary actions.
+- **Article typography** comes from the `typeset` classes in `app/typeset.css` (KTD6), not `@tailwindcss/typography`. Component library is for chrome; the article body is the typographic scale. Do not put utility classes on elements inside a `typeset` wrapper.
 - **Validation**: validate at every trust boundary with Zod. Comments are the only untrusted input on the site — bound the lengths and escape on render.
 
 ## Database changes
 
-Edit `lib/db/schema.ts`, then run `pnpm db:generate`. Never hand-edit files in `lib/db/migrations/` — an integration test asserts that `drizzle-kit generate` is a no-op on an unchanged schema, and hand edits break it.
+Edit `lib/db/schema.ts`, then run `bun run db:generate`. Never hand-edit files in `lib/db/migrations/` — an integration test asserts that `drizzle-kit generate` is a no-op on an unchanged schema, and hand edits break it.
 
 Drizzle is pinned exactly to `drizzle-orm@0.45.2` / `drizzle-kit@0.31.10`. Do not upgrade to the v1 RC (KTD3); the stable line is what emits the `GENERATED ALWAYS AS ... STORED` DDL the search column needs.
 
@@ -84,9 +85,10 @@ Async Server Components cannot be unit tested. This is an upstream gap, not a co
 
 ## Gotchas
 
-- `pnpm test` does not run integration or e2e tests. Run them explicitly.
+- `bun run test` does not run integration or e2e tests. Run them explicitly.
 - A failing integration suite usually means Docker is down or migrations are unapplied, not that the code is wrong.
-- `pnpm db:seed` truncates posts and comments, and refuses any non-local database unless `FORCE_SEED=1`.
+- `bun run db:seed` truncates posts and comments, and refuses any non-local database unless `FORCE_SEED=1`.
+- `/design` is the living style guide, gated behind `ENABLE_DESIGN_ROUTE=1` like `/crash`. It renders tokens from the live theme, so review theme changes there rather than by reading CSS.
 - `middleware.ts` is renamed `proxy.ts` in Next 16 and the export is `proxy`. A leftover `middleware.ts` is silently ignored rather than erroring — delete it if you find one.
 - Route guards protect navigation, not mutations. Re-verify the session inside every authoring Server Action.
 - The reader bundle must contain no Tiptap or ProseMirror editor code; the article page renders through `@tiptap/static-renderer` (KTD1).
