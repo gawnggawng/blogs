@@ -1,5 +1,12 @@
 import { defineConfig, devices } from "@playwright/test";
 
+const adminPassword = process.env.ADMIN_PASSWORD;
+if (!adminPassword) {
+  throw new Error(
+    "ADMIN_PASSWORD must be set for Playwright (see .env.example).",
+  );
+}
+
 export default defineConfig({
   testDir: "./tests/e2e",
   fullyParallel: true,
@@ -25,8 +32,9 @@ export default defineConfig({
     env: {
       ...process.env,
       ENABLE_CRASH_ROUTE: "1",
-      SESSION_SECRET: "e2e-session-secret-min-32-characters",
-      ADMIN_PASSWORD: "e2e-password",
+      SESSION_SECRET:
+        process.env.SESSION_SECRET ?? "e2e-session-secret-min-32-characters",
+      ADMIN_PASSWORD: adminPassword,
     },
   },
 });

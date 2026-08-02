@@ -6,9 +6,9 @@ import { useEditorState } from "@tiptap/react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-type EditorToolbarProps = {
+type EditorToolbarProps = Readonly<{
   editor: Editor;
-};
+}>;
 
 export function EditorToolbar({ editor }: EditorToolbarProps) {
   const state = useEditorState({
@@ -59,11 +59,11 @@ function Toggle({
   label,
   pressed,
   onClick,
-}: {
+}: Readonly<{
   label: string;
   pressed: boolean;
   onClick: () => void;
-}) {
+}>) {
   return (
     <Button
       type="button"

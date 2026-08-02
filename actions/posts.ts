@@ -22,7 +22,7 @@ const bodySchema: z.ZodType<PostBody> = z.object({
 });
 
 const saveSchema = z.object({
-  id: z.string().uuid(),
+  id: z.uuid(),
   title: z.string().max(200),
   body: bodySchema,
 });
@@ -144,7 +144,7 @@ export async function publishPost(input: {
     return unauthorized();
   }
 
-  const idResult = z.string().uuid().safeParse(input.id);
+  const idResult = z.uuid().safeParse(input.id);
   if (!idResult.success) {
     return { ok: false, error: "Invalid post id." };
   }
@@ -194,7 +194,7 @@ export async function unpublishPost(input: {
     return unauthorized();
   }
 
-  const idResult = z.string().uuid().safeParse(input.id);
+  const idResult = z.uuid().safeParse(input.id);
   if (!idResult.success) {
     return { ok: false, error: "Invalid post id." };
   }
@@ -229,7 +229,7 @@ export async function deletePost(input: {
     return unauthorized();
   }
 
-  const idResult = z.string().uuid().safeParse(input.id);
+  const idResult = z.uuid().safeParse(input.id);
   if (!idResult.success) {
     return { ok: false, error: "Invalid post id." };
   }

@@ -63,18 +63,12 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
     }
 
     return (
-      <ul
-        role="listbox"
-        className="w-64 rounded-lg border border-border bg-popover p-1 text-sm shadow-md"
-      >
+      <menu className="m-0 w-64 list-none rounded-lg border border-border bg-popover p-1 text-sm shadow-md">
         {items.map((item, index) => (
-          <li
-            key={item.title}
-            role="option"
-            aria-selected={index === selectedIndex}
-          >
+          <li key={item.title}>
             <button
               type="button"
+              aria-current={index === selectedIndex ? "true" : undefined}
               className={
                 index === selectedIndex
                   ? "w-full rounded-md bg-muted px-2 py-1.5 text-left"
@@ -86,7 +80,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(
             </button>
           </li>
         ))}
-      </ul>
+      </menu>
     );
   },
 );

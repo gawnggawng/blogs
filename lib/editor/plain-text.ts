@@ -2,12 +2,10 @@ import { generateText, type JSONContent } from "@tiptap/core";
 
 import { documentExtensions } from "@/lib/editor/extensions";
 
-export function extractPlainText(doc: JSONContent): string {
-  if (!doc || doc.type !== "doc") {
-    return "";
-  }
-
-  if (!doc.content || doc.content.length === 0) {
+export function extractPlainText(
+  doc: JSONContent | null | undefined,
+): string {
+  if (doc?.type !== "doc" || !doc.content?.length) {
     return "";
   }
 
