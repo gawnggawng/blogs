@@ -71,9 +71,9 @@ Custom reader pieces: `FeedRow`, `FeedSkeleton`, `SiteHeader`.
 
 ## Motion
 
-Use CSS + `tw-animate-css`. Intentional motions: editorial link underline,
-theme-toggle icon transition, light feed-row enter, dialog enter/exit.
-Honor `prefers-reduced-motion: reduce`.
+Use CSS + `tw-animate-css`. Intentional motions: feed title link underline,
+light `feed-enter` row animation, dialog enter/exit. Honor
+`prefers-reduced-motion: reduce`.
 
 ## Changing the theme
 

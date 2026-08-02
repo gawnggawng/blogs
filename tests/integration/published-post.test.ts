@@ -7,6 +7,13 @@ import { testDb } from "./setup";
 
 vi.mock("server-only", () => ({}));
 
+vi.mock("next/cache", () => ({
+  unstable_cache:
+    (fn: (...args: never[]) => unknown) =>
+    (...args: never[]) =>
+      fn(...args),
+}));
+
 vi.mock("@/lib/db", () => ({
   get db() {
     return testDb;

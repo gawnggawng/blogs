@@ -17,7 +17,7 @@ describe("FeedRow", () => {
           slug: "cool-cyan",
           title: "Cool cyan ships",
           excerpt: "A short dek about the redesign.",
-          publishedAt: "2026-08-01T00:00:00.000Z",
+          publishedAt: "2026-08-01T02:00:00.000Z",
         }}
       />,
     );
@@ -30,6 +30,8 @@ describe("FeedRow", () => {
       "/posts/cool-cyan",
     );
     expect(screen.getByText(/short dek/i)).toBeInTheDocument();
+    // UTC pin — without timeZone this would be July 31 in western US zones.
+    expect(screen.getByText("August 1, 2026")).toBeInTheDocument();
   });
 
   it("renders stack title as a level-two heading link", () => {

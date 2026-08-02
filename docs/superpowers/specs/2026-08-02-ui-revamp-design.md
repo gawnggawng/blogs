@@ -1,8 +1,10 @@
 # UI Revamp Design
 
+> **Superseded (as shipped).** Live UI authority is `docs/DESIGN_SYSTEM.md` plus the code. Home feed is one `FeedRow` (`featured` for the lead); empty state and footer are inlined in `FeedInfinite` / reader layout. No `FeaturedPost`, `PostListItem`, `EmptyFeed`, `SiteFooter`, or decorative `Separator`. Keep this file for intent only — do not reintroduce those modules from the tables below.
+
 Dark-first editorial redesign for the engineering blog. Escapes the warm-paper / terracotta / serif look that converged on the Claude homepage aesthetic. Inspired by [404 Media](https://www.404media.co/)’s **editorial hierarchy** (lead story + dense stack, quiet chrome, high contrast) without copying brand, layout, or assets.
 
-**Status:** Approved.
+**Status:** Superseded by shipped shape (see banner).
 
 **Approach:** B — Editorial shell + shadcn primitives; motion via existing `tw-animate-css` + CSS (no Framer).
 
@@ -99,19 +101,17 @@ Tokens remain under `:root` and `.dark`, exposed through `@theme inline`. Never 
 ### Shared shell
 
 - Sticky header: wordmark left; actions right (reader: search + theme; studio: theme + sign out; link back to public site or studio as appropriate).
-- New `SiteFooter`: short tagline + copyright — quiet, not a link farm.
+- Footer: short tagline + copyright inlined in the reader layout — quiet, not a link farm.
 - Skip-to-content link retained.
 - Reader and studio share the same token language and header density; studio is not a second theme.
 
 ### Home feed
 
-1. **FeaturedPost** — latest published item: large title, excerpt (dek), date. No hero image required.
-2. **PostListItem** — remaining posts as dense rows (title, date, excerpt) separated by hairlines.
+1. **FeedRow (`featured`)** — latest published item: large title (h1), excerpt (dek), date. No hero image required.
+2. **FeedRow (stack)** — remaining posts as dense rows (title h2, date, excerpt) separated by hairlines.
 3. Infinite scroll behaviour unchanged (`FeedInfinite` + `/api/posts`).
-4. **FeedSkeleton** while fetching the next page.
-5. **EmptyFeed** when there are no published posts.
-
-`PostCard` is removed or reduced to a thin re-export only if tests need a temporary alias; prefer rename/replace.
+4. **FeedSkeleton** while fetching the next page / Suspense fallback.
+5. Empty state inlined in `FeedInfinite` when there are no published posts.
 
 ### Article
 
@@ -134,20 +134,17 @@ Tokens remain under `:root` and `.dark`, exposed through `@theme inline`. Never 
 
 | Component | Path (target) | Responsibility |
 | --- | --- | --- |
-| `FeaturedPost` | `components/reader/featured-post.tsx` | Lead story |
-| `PostListItem` | `components/reader/post-list-item.tsx` | Stack row |
+| `FeedRow` | `components/reader/feed-row.tsx` | Lead + stack rows |
 | `FeedSkeleton` | `components/reader/feed-skeleton.tsx` | Loading rows |
-| `EmptyFeed` | `components/reader/empty-feed.tsx` | Empty home |
-| `SiteHeader` | `components/layout/site-header.tsx` | Rewrite shared chrome |
-| `SiteFooter` | `components/layout/site-footer.tsx` | New footer |
-| `ThemeToggle` | `components/reader/theme-toggle.tsx` | Restyle + motion |
+| `SiteHeader` | `components/layout/site-header.tsx` | Shared sticky chrome |
+| `ThemeToggle` | `components/reader/theme-toggle.tsx` | Theme control |
 | `SearchDialog` | `components/reader/search-dialog.tsx` | Restyle on shadcn |
 
 ### shadcn primitives
 
 Add via CLI as needed (Base UI `render` prop, not `asChild`):
 
-- `separator`, `skeleton`
+- `skeleton` (and others only when a real interaction needs them)
 - Optionally `badge`, `dropdown-menu`, `sheet` if studio/header needs them
 
 Prefer extending `Button` / `Input` / `Dialog` variants in `cva` over one-off `className` overrides at call sites.

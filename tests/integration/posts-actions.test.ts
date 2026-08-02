@@ -1,4 +1,5 @@
 import { eq, isNotNull } from "drizzle-orm";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { emptyDoc } from "@/lib/content/doc";
@@ -9,6 +10,11 @@ import { testDb } from "./setup";
 const sessionState = { authed: true };
 
 vi.mock("server-only", () => ({}));
+
+vi.mock("next/cache", () => ({
+  revalidateTag: vi.fn(),
+  revalidatePath: vi.fn(),
+}));
 
 vi.mock("@/lib/db", () => ({
   get db() {
@@ -39,6 +45,8 @@ import {
 describe("posts actions", () => {
   beforeEach(() => {
     sessionState.authed = true;
+    vi.mocked(revalidateTag).mockClear();
+    vi.mocked(revalidatePath).mockClear();
   });
 
   it("rejects every action when the session is absent", async () => {
@@ -62,6 +70,10 @@ describe("posts actions", () => {
     expect(published).toMatchObject({ ok: true });
     if (!published.ok) throw new Error(published.error);
     expect(published.data.slug).toBe("hello-world");
+    expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
+    expect(revalidateTag).toHaveBeenCalledWith("post:hello-world", "max");
+    expect(revalidatePath).toHaveBeenCalledWith("/");
+    expect(revalidatePath).toHaveBeenCalledWith("/posts/hello-world");
 
     const [live] = await testDb.select().from(posts).where(eq(posts.id, id));
     expect(live.title).toBe("Hello World");
@@ -70,6 +82,9 @@ describe("posts actions", () => {
     const [before] = await testDb.select().from(posts).where(eq(posts.id, id));
     const publishedAt = before.publishedAt;
     expect(publishedAt).toBeInstanceOf(Date);
+
+    vi.mocked(revalidateTag).mockClear();
+    vi.mocked(revalidatePath).mockClear();
 
     await saveDraft({
       id,
@@ -80,6 +95,8 @@ describe("posts actions", () => {
     const [after] = await testDb.select().from(posts).where(eq(posts.id, id));
     expect(after.publishedAt?.getTime()).toBe(publishedAt?.getTime());
     expect(after.plainText).toContain("Edited body");
+    expect(revalidateTag).toHaveBeenCalledWith("posts", "max");
+    expect(revalidatePath).toHaveBeenCalledWith("/posts/hello-world");
   });
 
   it("AE1: unpublish keeps comments and hides from published queries", async () => {

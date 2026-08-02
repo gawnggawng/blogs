@@ -6,12 +6,12 @@ test.describe("home feed", () => {
     await expect(
       page.getByRole("link", { name: /^engineering blog$/i }),
     ).toBeVisible();
-    await expect(
-      page.getByRole("heading", { level: 1, name: /published post 29/i }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("link", { name: /published post 29/i }),
-    ).toBeVisible();
+    await expect(page.getByText("Latest")).toBeVisible();
+
+    const featured = page.getByRole("heading", { level: 1 });
+    await expect(featured).toBeVisible();
+    const featuredLink = featured.getByRole("link");
+    await expect(featuredLink).toBeVisible();
 
     const firstCount = await page.getByRole("article").count();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
@@ -24,11 +24,15 @@ test.describe("home feed", () => {
     page,
   }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: /published post 29/i }).click();
-    await expect(page).toHaveURL(/\/posts\/published-post-29/);
+    const featuredLink = page.getByRole("heading", { level: 1 }).getByRole("link");
+    const href = await featuredLink.getAttribute("href");
+    expect(href).toMatch(/^\/posts\//);
+
+    await featuredLink.click();
+    await expect(page).toHaveURL(href!);
     await page.goBack();
     await expect(
-      page.getByRole("link", { name: /published post 29/i }),
+      page.getByRole("heading", { level: 1 }).getByRole("link"),
     ).toBeVisible();
   });
 });

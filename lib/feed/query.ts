@@ -1,5 +1,7 @@
 import { and, desc, eq, isNotNull, lt, or } from "drizzle-orm";
+import { unstable_cache } from "next/cache";
 
+import { POSTS_CACHE_TAG } from "@/lib/content/published-post";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
 import { encodeFeedCursor, type FeedCursor } from "@/lib/feed/cursor";
@@ -27,16 +29,11 @@ function feedExcerpt(text: string, max = EXCERPT_MAX): string {
   return `${trimmed.slice(0, max).trimEnd()}…`;
 }
 
-export async function getFeedPage(args: {
-  cursor?: FeedCursor | null;
-  limit?: number;
+async function loadFeedPage(args: {
+  cursor: FeedCursor | null;
+  limit: number;
 }): Promise<FeedPage> {
-  const limit = Math.min(
-    Math.max(args.limit ?? DEFAULT_LIMIT, 1),
-    MAX_LIMIT,
-  );
-
-  const cursor = args.cursor ?? null;
+  const cursor = args.cursor;
   const cursorDate = cursor ? new Date(cursor.publishedAt) : null;
 
   const rows = await db
@@ -60,10 +57,10 @@ export async function getFeedPage(args: {
       ),
     )
     .orderBy(desc(posts.publishedAt), desc(posts.id))
-    .limit(limit + 1);
+    .limit(args.limit + 1);
 
-  const hasNext = rows.length > limit;
-  const pageRows = hasNext ? rows.slice(0, limit) : rows;
+  const hasNext = rows.length > args.limit;
+  const pageRows = hasNext ? rows.slice(0, args.limit) : rows;
   const last = pageRows[pageRows.length - 1];
 
   return {
@@ -82,4 +79,22 @@ export async function getFeedPage(args: {
           })
         : undefined,
   };
+}
+
+export async function getFeedPage(args: {
+  cursor?: FeedCursor | null;
+  limit?: number;
+}): Promise<FeedPage> {
+  const limit = Math.min(
+    Math.max(args.limit ?? DEFAULT_LIMIT, 1),
+    MAX_LIMIT,
+  );
+  const cursor = args.cursor ?? null;
+  const cursorKey = cursor ? `${cursor.publishedAt}:${cursor.id}` : "";
+
+  return unstable_cache(
+    () => loadFeedPage({ cursor, limit }),
+    ["feed-page", String(limit), cursorKey],
+    { tags: [POSTS_CACHE_TAG], revalidate: false },
+  )();
 }
