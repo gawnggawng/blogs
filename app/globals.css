@@ -133,14 +133,33 @@
   }
 }
 
-/* Shiki dual themes — one highlight pass, CSS variables switch with html.dark (KTD9). */
+/* Shiki dual themes — colours switch with html.dark; shell owns the fill (KTD9). */
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+  background-color: transparent !important;
+  font-style: var(--shiki-light-font-style);
+  font-weight: var(--shiki-light-font-weight);
+  text-decoration: var(--shiki-light-text-decoration);
+}
+
 html.dark .shiki,
 html.dark .shiki span {
   color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
   text-decoration: var(--shiki-dark-text-decoration) !important;
+}
+
+.code-block-shell > pre.shiki,
+.code-block-shell > div > pre.shiki {
+  margin: 0;
+  padding: 1em 1.15em;
+  overflow-x: auto;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 0.9em;
+  line-height: 1.6;
+  background: transparent !important;
 }
 
 @layer utilities {
@@ -164,4 +183,16 @@ html.dark .shiki span {
   .feed-enter {
     animation: none;
   }
+}
+
+/* Slash command menu — neutralize default tippy chrome; panel styles live in SlashMenu. */
+.tippy-box[data-theme~="slash-menu"] {
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  color: inherit;
+}
+
+.tippy-box[data-theme~="slash-menu"] .tippy-content {
+  padding: 0;
 }

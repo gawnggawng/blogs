@@ -61,7 +61,10 @@ function CodeBlockView({
     typeof node.attrs.language === "string" ? node.attrs.language : "typescript";
 
   return (
-    <NodeViewWrapper className="relative my-4" data-language={language}>
+    <NodeViewWrapper
+      className="code-block-shell relative my-4 overflow-hidden rounded-md border border-border bg-card"
+      data-language={language}
+    >
       <div className="absolute top-2 right-2 z-10" contentEditable={false}>
         <CodeBlockLanguageSelect
           language={language}

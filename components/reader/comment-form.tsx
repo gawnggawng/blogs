@@ -10,13 +10,15 @@ import {
 import { Button } from "@/components/ui/button";
 import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
   COMMENT_BODY_MAX,
   COMMENT_DISPLAY_NAME_MAX,
   COMMENT_HONEYPOT_FIELD,
 } from "@/lib/comments/policy";
+
+const fieldChrome =
+  "rounded-none border-0 bg-transparent shadow-none focus-visible:border-transparent focus-visible:ring-0 dark:bg-transparent";
 
 export function CommentForm({
   postId,
@@ -39,7 +41,7 @@ export function CommentForm({
   }, [state, router]);
 
   return (
-    <form ref={formRef} action={action} className="mt-8 flex flex-col gap-4">
+    <form ref={formRef} action={action} className="mt-8 flex flex-col gap-3">
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="formToken" value={formToken} />
       <input
@@ -51,30 +53,36 @@ export function CommentForm({
         aria-hidden="true"
         className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
       />
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="displayName">Name</Label>
-        <Input
-          id="displayName"
-          name="displayName"
-          maxLength={COMMENT_DISPLAY_NAME_MAX}
-          required
-          autoComplete="nickname"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="body">Comment</Label>
+      <div className="overflow-hidden rounded-lg border border-border bg-card/50">
         <Textarea
           id="body"
           name="body"
           required
-          rows={4}
+          disabled={pending}
+          rows={6}
           maxLength={COMMENT_BODY_MAX}
+          placeholder="Write a comment…"
+          aria-label="Comment"
+          className={`min-h-36 resize-none px-4 py-3 ${fieldChrome}`}
         />
+        <div className="flex items-center gap-3 border-t border-border px-3 py-2.5">
+          <Input
+            id="displayName"
+            name="displayName"
+            maxLength={COMMENT_DISPLAY_NAME_MAX}
+            required
+            disabled={pending}
+            autoComplete="nickname"
+            placeholder="Your name"
+            aria-label="Your name"
+            className={`h-8 min-w-0 flex-1 px-1 ${fieldChrome}`}
+          />
+          <Button type="submit" size="sm" disabled={pending} className="shrink-0">
+            {pending ? "Posting…" : "Post comment"}
+          </Button>
+        </div>
       </div>
       {state && !state.ok ? <FormError>{state.error}</FormError> : null}
-      <Button type="submit" disabled={pending} className="self-start">
-        {pending ? "Posting…" : "Post comment"}
-      </Button>
     </form>
   );
 }

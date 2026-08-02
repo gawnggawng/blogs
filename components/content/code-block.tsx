@@ -8,7 +8,10 @@ export function ArticleCodeBlock({
   const html = highlightCodeHtml(code, language);
 
   return (
-    <div className="not-typeset relative my-4" data-language={language}>
+    <div
+      className="code-block-shell not-typeset relative my-4 overflow-hidden rounded-md border border-border bg-card"
+      data-language={language}
+    >
       <CopyCodeButton code={code} />
       <div dangerouslySetInnerHTML={{ __html: html }} />
     </div>

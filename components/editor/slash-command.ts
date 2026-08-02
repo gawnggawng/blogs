@@ -44,6 +44,9 @@ export const SlashCommand = Extension.create({
                 interactive: true,
                 trigger: "manual",
                 placement: "bottom-start",
+                theme: "slash-menu",
+                arrow: false,
+                offset: [0, 6],
               });
             },
             onUpdate: (props) => {

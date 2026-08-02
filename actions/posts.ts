@@ -17,8 +17,6 @@ import { posts } from "@/lib/db/schema";
 import { extractPlainText } from "@/lib/editor/plain-text";
 import { slugifyTitle } from "@/lib/slug";
 
-export type { ActionResult };
-
 const bodySchema: z.ZodType<PostBody> = z.object({
   type: z.literal("doc"),
   content: z.array(z.record(z.string(), z.unknown())),

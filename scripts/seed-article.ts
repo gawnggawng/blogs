@@ -1,17 +1,16 @@
-import "dotenv/config";
+import { config } from "dotenv";
+
+config();
+config({ path: ".env.local", override: true });
 
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
 import type { PostBody } from "@/lib/content/doc";
+import { comments, posts } from "@/lib/db/schema";
 import { extractPlainText } from "@/lib/editor/plain-text";
 import { parseEnv } from "@/lib/env";
-
-import { posts } from "@/lib/db/schema";
-
-const SLUG = "designing-a-distributed-rate-limiter";
-const TITLE = "Designing a Distributed Rate Limiter";
 
 function p(text: string) {
   return {
@@ -67,64 +66,74 @@ function boldPara(before: string, bold: string, after: string) {
   };
 }
 
-const body: PostBody = {
-  type: "doc",
-  content: [
-    p(
-      "Rate limiting looks simple until you put it behind more than one server. A single in-memory counter fails the moment you add a second replica, and a naive Redis INCR still leaves you exposed to race conditions, clock skew, and multi-region traffic. This post walks through a practical design for a distributed rate limiter you could ship in front of a public API.",
-    ),
+type SeedArticle = {
+  slug: string;
+  title: string;
+  publishedAt: Date;
+  body: PostBody;
+  comments: Array<{ displayName: string; body: string }>;
+};
 
-    h(2, "Requirements"),
-    p("Start with numbers you can defend in a design review:"),
-    bullets([
-      "Limit: 100 requests per client identity (API key or user id) per rolling 60-second window.",
-      "Latency budget: under 5 ms p99 for the allow/deny decision on the critical path.",
-      "Correctness: under concurrent requests, never grant more than the limit by more than a small, documented margin.",
-      "Failure mode: if the limiter store is unavailable, fail closed for expensive endpoints and fail open for health checks.",
-      "Operability: expose remaining quota and reset time so clients can back off intelligently.",
-    ]),
+const now = Date.now();
 
-    h(2, "Algorithm choice"),
-    p(
-      "Three algorithms dominate production systems. Pick based on how strictly you need to bound bursts.",
-    ),
-    h(3, "Fixed window"),
-    p(
-      "Count requests in calendar buckets (for example, each minute). Cheap and easy, but a client can fire the full budget at 00:59 and again at 01:00 — effectively double the intended rate at the boundary.",
-    ),
-    h(3, "Sliding window log"),
-    p(
-      "Store a timestamp for every request and count entries inside [now - window, now]. Accurate, but memory grows with request volume and every check needs a range query plus cleanup.",
-    ),
-    h(3, "Sliding window counter"),
-    p(
-      "Keep counters for the current and previous fixed windows, then estimate the sliding total with a weighted sum. This is the usual sweet spot for API gateways: O(1) memory per key, bounded error, and friendly to Redis.",
-    ),
-    boldPara(
-      "For this design we use a ",
-      "sliding window counter in Redis",
-      ", with a token-bucket variant available for endpoints that intentionally allow short bursts.",
-    ),
-
-    h(2, "Data model"),
-    p(
-      "Each identity maps to a Redis hash keyed by rate limit namespace and subject:",
-    ),
-    code(
-      "bash",
-      "rl:{namespace}:{subject} → {\n  \"window_start\": 1722600000,\n  \"count\": 47\n}",
-    ),
-    p(
-      "Namespace separates policies (\"api:write\" vs \"api:read\") so one product can apply different budgets without colliding keys. Subject is usually a hashed API key, never the raw secret.",
-    ),
-
-    h(2, "Atomic check-and-increment"),
-    p(
-      "The dangerous bug is check-then-increment across two round trips. Two servers can both read count=99 and both allow the 100th and 101st request. Push the decision into a single Lua script (or Redis 7+ FUNCTION) so Redis evaluates it atomically:",
-    ),
-    code(
-      "typescript",
-      `const SLIDING_WINDOW_LUA = \`
+const articles: SeedArticle[] = [
+  {
+    slug: "designing-a-distributed-rate-limiter",
+    title: "Designing a Distributed Rate Limiter",
+    publishedAt: new Date(now - 120_000),
+    comments: [
+      {
+        displayName: "Maya Chen",
+        body: "The Lua script example is exactly what I needed — thanks for the retry-after headers too.",
+      },
+      {
+        displayName: "Jordan Lee",
+        body: "Curious how you handle hot keys in practice. Do you shard celebrity subjects manually?",
+      },
+      {
+        displayName: "Sam Ortiz",
+        body: "Fail-closed on writes and fail-open on health checks is a great default. Shipping this.",
+      },
+    ],
+    body: {
+      type: "doc",
+      content: [
+        p(
+          "Rate limiting looks simple until you put it behind more than one server. A single in-memory counter fails the moment you add a second replica, and a naive Redis INCR still leaves you exposed to race conditions, clock skew, and multi-region traffic. This post walks through a practical design for a distributed rate limiter you could ship in front of a public API.",
+        ),
+        h(2, "Requirements"),
+        p("Start with numbers you can defend in a design review:"),
+        bullets([
+          "Limit: 100 requests per client identity (API key or user id) per rolling 60-second window.",
+          "Latency budget: under 5 ms p99 for the allow/deny decision on the critical path.",
+          "Correctness: under concurrent requests, never grant more than the limit by more than a small, documented margin.",
+          "Failure mode: if the limiter store is unavailable, fail closed for expensive endpoints and fail open for health checks.",
+          "Operability: expose remaining quota and reset time so clients can back off intelligently.",
+        ]),
+        h(2, "Algorithm choice"),
+        p(
+          "Three algorithms dominate production systems. Pick based on how strictly you need to bound bursts.",
+        ),
+        h(3, "Fixed window"),
+        p(
+          "Count requests in calendar buckets (for example, each minute). Cheap and easy, but a client can fire the full budget at 00:59 and again at 01:00 — effectively double the intended rate at the boundary.",
+        ),
+        h(3, "Sliding window counter"),
+        p(
+          "Keep counters for the current and previous fixed windows, then estimate the sliding total with a weighted sum. This is the usual sweet spot for API gateways: O(1) memory per key, bounded error, and friendly to Redis.",
+        ),
+        boldPara(
+          "For this design we use a ",
+          "sliding window counter in Redis",
+          ", with a token-bucket variant available for endpoints that intentionally allow short bursts.",
+        ),
+        h(2, "Atomic check-and-increment"),
+        p(
+          "The dangerous bug is check-then-increment across two round trips. Push the decision into a single Lua script so Redis evaluates it atomically:",
+        ),
+        code(
+          "typescript",
+          `const SLIDING_WINDOW_LUA = \`
 local key = KEYS[1]
 local now = tonumber(ARGV[1])
 local window = tonumber(ARGV[2])
@@ -135,7 +144,6 @@ local window_start = tonumber(data[1]) or now
 local count = tonumber(data[2]) or 0
 
 if now - window_start >= window then
-  -- Weight the previous window by how much of it still overlaps.
   local overlap = 1 - ((now - window_start - window) / window)
   if overlap < 0 then overlap = 0 end
   if overlap > 1 then overlap = 1 end
@@ -154,17 +162,11 @@ redis.call("EXPIRE", key, window * 2)
 return {1, limit - count, 0}
 \`;
 
-export type Decision = {
-  allowed: boolean;
-  remaining: number;
-  retryAfterSec: number;
-};
-
 export async function allowRequest(
   redis: { eval: Function },
   subject: string,
   opts: { windowSec: number; limit: number },
-): Promise<Decision> {
+) {
   const now = Math.floor(Date.now() / 1000);
   const [allowed, remaining, retryAfter] = (await redis.eval(
     SLIDING_WINDOW_LUA,
@@ -181,123 +183,256 @@ export async function allowRequest(
     retryAfterSec: retryAfter,
   };
 }`,
-    ),
-    p(
-      "Return headers on every response so well-behaved clients can throttle themselves before they get a 429:",
-    ),
-    code(
-      "bash",
-      "HTTP/1.1 429 Too Many Requests\nX-RateLimit-Limit: 100\nX-RateLimit-Remaining: 0\nX-RateLimit-Reset: 1722600060\nRetry-After: 12",
-    ),
+        ),
+        h(2, "Response headers"),
+        p(
+          "Return headers on every response so well-behaved clients can throttle themselves before they get a 429:",
+        ),
+        code(
+          "bash",
+          "HTTP/1.1 429 Too Many Requests\nX-RateLimit-Limit: 100\nX-RateLimit-Remaining: 0\nX-RateLimit-Reset: 1722600060\nRetry-After: 12",
+        ),
+        h(2, "What I would ship first"),
+        p(
+          "Sliding window counter in Redis, atomic Lua, gateway integration, standard rate-limit headers, fail closed on write paths, and a dashboard for 429 rate by namespace. The limiter is a seatbelt — keep the decision path tiny, measurable, and boring.",
+        ),
+      ],
+    },
+  },
+  {
+    slug: "postgres-full-text-search-without-elasticsearch",
+    title: "Postgres Full-Text Search Without Elasticsearch",
+    publishedAt: new Date(now - 60_000),
+    comments: [
+      {
+        displayName: "Alex Rivera",
+        body: "Generated tsvector columns changed how I think about search. Great write-up.",
+      },
+      {
+        displayName: "Priya Nair",
+        body: "Do you weight title higher than body in production? Curious about the A/B split.",
+      },
+    ],
+    body: {
+      type: "doc",
+      content: [
+        p(
+          "Most blogs do not need Elasticsearch. Postgres full-text search with a generated tsvector column, a GIN index, and careful ranking will carry you further than people admit — especially when your corpus is tens of thousands of posts, not tens of millions.",
+        ),
+        h(2, "Store what you search"),
+        p(
+          "Keep a plain-text projection of rich documents so ranking does not depend on JSON tree walks. Title gets more weight than body:",
+        ),
+        code(
+          "sql",
+          `ALTER TABLE posts
+  ADD COLUMN search_vector tsvector
+  GENERATED ALWAYS AS (
+    setweight(to_tsvector('english', title), 'A')
+    || setweight(to_tsvector('english', plain_text), 'B')
+  ) STORED;
 
-    h(2, "Where it sits in the request path"),
-    ordered([
-      "Terminate TLS and authenticate at the edge (API gateway or BFF).",
-      "Derive subject from the verified credential — never from an untrusted client header alone.",
-      "Call the limiter with namespace + subject before any expensive work (DB writes, model inference, outbound webhooks).",
-      "On deny, return 429 with Retry-After and skip downstream entirely.",
-      "On allow, proceed and emit a metric labeled by namespace and outcome.",
-    ]),
-    p(
-      "Keep the limiter out of your application process memory. Sidecar or gateway integration means a deploy of business logic cannot accidentally reset everyone's counters.",
-    ),
+CREATE INDEX posts_search_vector_idx
+  ON posts USING GIN (search_vector);`,
+        ),
+        h(2, "Query with ranking"),
+        p(
+          "websearch_to_tsquery is forgiving for casual readers who paste phrases the way they would into Google:",
+        ),
+        code(
+          "typescript",
+          `import { sql } from "drizzle-orm";
 
-    h(2, "Multi-instance and multi-region"),
-    p(
-      "One Redis primary is enough for a single region if your p99 budget fits a local round trip. When you stretch across regions, you have to choose consistency vs latency:",
-    ),
-    bullets([
-      "Single global Redis (or Redis Cluster) in one region: simplest correctness, higher cross-region latency and a regional outage dependency.",
-      "Regional Redis with independent budgets: lowest latency, but a client that fans out globally gets roughly N × limit.",
-      "Regional Redis with a smaller local budget plus a periodic global reconciler: practical compromise for abuse prevention when exact global fairness is not required.",
-    ]),
-    p(
-      "For abuse and credential stuffing, regional independence is often acceptable. For billing-metered APIs where overage has a dollar cost, prefer a global counter or reconcile aggressively.",
-    ),
+export function searchPosts(q: string) {
+  const query = sql\`websearch_to_tsquery('english', \${q})\`;
+  return db
+    .select({
+      slug: posts.slug,
+      title: posts.title,
+      rank: sql<number>\`ts_rank(\${posts.searchVector}, \${query})\`,
+    })
+    .from(posts)
+    .where(sql\`\${posts.searchVector} @@ \${query}\`)
+    .orderBy(sql\`rank DESC\`)
+    .limit(20);
+}`,
+        ),
+        h(2, "When to stop"),
+        bullets([
+          "Fuzzy typo tolerance across languages — Postgres is weak here.",
+          "Faceted filters with huge cardinality — inverted indexes elsewhere win.",
+          "Near-real-time indexing of write-heavy feeds — listen to replication lag first.",
+        ]),
+        p(
+          "Until those show up in metrics, a GIN index and an honest plain-text column beat operating another cluster.",
+        ),
+      ],
+    },
+  },
+  {
+    slug: "shipping-tiptap-without-shipping-the-editor",
+    title: "Shipping TipTap Without Shipping the Editor",
+    publishedAt: new Date(now),
+    comments: [
+      {
+        displayName: "Chris Park",
+        body: "Static renderer + shared extensions is such a clean split. Bundle looks much happier.",
+      },
+      {
+        displayName: "Riley Quinn",
+        body: "Any gotchas keeping the extension list perfectly in sync across editor and reader?",
+      },
+      {
+        displayName: "Dana Wu",
+        body: "Appreciate the note about not unit-testing async Server Components. Saved me an afternoon.",
+      },
+    ],
+    body: {
+      type: "doc",
+      content: [
+        p(
+          "Readers should never download ProseMirror. Authors need a full editor. The trick is one document model, two runtimes: TipTap in the studio, and @tiptap/static-renderer on the article page.",
+        ),
+        h(2, "One extension list"),
+        p(
+          "Declare extensions once. Feed that list to the editor, the plain-text extractor, and the static renderer. Divergence is the main correctness hazard:",
+        ),
+        code(
+          "typescript",
+          `import StarterKit from "@tiptap/starter-kit";
+import { CodeBlock } from "@/components/editor/nodes/code-block";
 
-    h(2, "Edge cases that show up in production"),
-    bullets([
-      "Clock skew: feed now from Redis TIME inside the script if app servers disagree by more than a second.",
-      "Hot keys: a single celebrity subject can shard poorly — isolate ultra-hot identities onto dedicated keys and monitor KEYS with high ops/sec.",
-      "Retry storms: clients that ignore Retry-After will amplify load; couple 429s with jittered exponential backoff in your official SDKs.",
-      "Identity hierarchy: rate-limit by API key and by account. A stolen key should not let one tenant exhaust a shared IP bucket used by others.",
-      "Admin bypass: break-glass keys for incident response, audited and short-lived.",
-    ]),
+/** Shared by editor, plain-text, and static renderer. */
+export const documentExtensions = [
+  StarterKit.configure({ codeBlock: false }),
+  CodeBlock,
+];`,
+        ),
+        h(2, "Render on the server"),
+        p(
+          "Article routes stay Server Components. Convert stored JSON into React without hydrating an editor:",
+        ),
+        code(
+          "tsx",
+          `import { renderToReactElement } from "@tiptap/static-renderer/pm/react";
 
-    h(2, "Testing the limiter"),
-    p(
-      "Unit-test the Lua path with a Redis mini instance or an embedded mock that speaks EVAL. The cases that catch real bugs:",
-    ),
-    ordered([
-      "N concurrent requests with limit N all succeed; request N+1 fails.",
-      "Boundary near window rollover does not double the budget beyond the documented estimate error.",
-      "Key TTL is set so abandoned subjects do not leak memory.",
-      "Store outage triggers the configured fail-open or fail-closed policy.",
-    ]),
-    code(
-      "typescript",
-      `import { describe, expect, it } from "vitest";
+export function ArticleBody({ body }: { body: JSONContent }) {
+  return (
+    <div className="typeset typeset-article">
+      {renderToReactElement({
+        content: body,
+        extensions: documentExtensions,
+      })}
+    </div>
+  );
+}`,
+        ),
+        h(2, "Checklist before merge"),
+        ordered([
+          "Reader network tab shows no @tiptap/react or prosemirror-* chunks.",
+          "Code blocks keep language attrs through save → extract → render.",
+          "A published post with headings, lists, and fenced code looks identical in studio preview and /posts/[slug].",
+        ]),
+        p(
+          "Treat the extension list like a schema migration: change it in one place, and make every consumer follow.",
+        ),
+      ],
+    },
+  },
+];
 
-describe("allowRequest", () => {
-  it("rejects the request after the budget is exhausted", async () => {
-    const redis = createFakeRedis();
-    const opts = { windowSec: 60, limit: 3 };
+function assertSeedableUrl(url: string) {
+  if (process.env.FORCE_SEED === "1") {
+    return;
+  }
 
-    expect((await allowRequest(redis, "key_1", opts)).allowed).toBe(true);
-    expect((await allowRequest(redis, "key_1", opts)).allowed).toBe(true);
-    expect((await allowRequest(redis, "key_1", opts)).allowed).toBe(true);
+  let hostname: string;
+  try {
+    hostname = new URL(url).hostname;
+  } catch {
+    throw new Error("DATABASE_URL is not a valid URL");
+  }
 
-    const denied = await allowRequest(redis, "key_1", opts);
-    expect(denied.allowed).toBe(false);
-    expect(denied.retryAfterSec).toBeGreaterThan(0);
-  });
-});`,
-    ),
+  const local = hostname === "localhost" || hostname === "127.0.0.1";
+  if (!local) {
+    throw new Error(
+      `Refusing to seed non-local database (${hostname}). Set FORCE_SEED=1 to override.`,
+    );
+  }
+}
 
-    h(2, "What I would ship first"),
-    p(
-      "For a first production version: sliding window counter in Redis, atomic Lua, gateway integration, standard rate-limit headers, fail closed on write paths, and a dashboard for 429 rate by namespace. Add token buckets only when a product owner has a concrete burstiness requirement. Multi-region reconciliation can wait until you have traffic graphs that justify the complexity.",
-    ),
-    p(
-      "The limiter is not the product — it is a seatbelt. Keep the decision path tiny, measurable, and boring, and spend your design energy on clear identities and failure modes rather than inventing a new algorithm.",
-    ),
-  ],
-};
+async function upsertArticle(
+  db: ReturnType<typeof drizzle>,
+  article: SeedArticle,
+) {
+  const plainText = extractPlainText(article.body);
+  const existing = await db
+    .select({ id: posts.id })
+    .from(posts)
+    .where(eq(posts.slug, article.slug))
+    .limit(1);
+
+  let postId: string;
+
+  if (existing[0]) {
+    await db
+      .update(posts)
+      .set({
+        title: article.title,
+        body: article.body,
+        plainText,
+        publishedAt: article.publishedAt,
+      })
+      .where(eq(posts.id, existing[0].id));
+    postId = existing[0].id;
+    await db.delete(comments).where(eq(comments.postId, postId));
+  } else {
+    const [inserted] = await db
+      .insert(posts)
+      .values({
+        slug: article.slug,
+        title: article.title,
+        body: article.body,
+        plainText,
+        publishedAt: article.publishedAt,
+      })
+      .returning({ id: posts.id });
+    if (!inserted) {
+      throw new Error(`Failed to insert ${article.slug}`);
+    }
+    postId = inserted.id;
+  }
+
+  if (article.comments.length > 0) {
+    await db.insert(comments).values(
+      article.comments.map((comment) => ({
+        postId,
+        displayName: comment.displayName,
+        body: comment.body,
+      })),
+    );
+  }
+
+  return article.slug;
+}
 
 async function main() {
   const { DATABASE_URL: url } = parseEnv();
+  assertSeedableUrl(url);
+
   const client = postgres(url, { max: 1 });
   const db = drizzle(client);
 
   try {
-    const plainText = extractPlainText(body);
-    const existing = await db
-      .select({ id: posts.id })
-      .from(posts)
-      .where(eq(posts.slug, SLUG))
-      .limit(1);
-
-    if (existing[0]) {
-      await db
-        .update(posts)
-        .set({
-          title: TITLE,
-          body,
-          plainText,
-          publishedAt: new Date(),
-        })
-        .where(eq(posts.id, existing[0].id));
-      console.log(`Updated published article: /posts/${SLUG}`);
-    } else {
-      await db.insert(posts).values({
-        slug: SLUG,
-        title: TITLE,
-        body,
-        plainText,
-        publishedAt: new Date(),
-      });
-      console.log(`Seeded published article: /posts/${SLUG}`);
+    const slugs: string[] = [];
+    for (const article of articles) {
+      slugs.push(await upsertArticle(db, article));
     }
+    console.log(
+      `Seeded ${slugs.length} articles with code blocks and comments:\n${slugs
+        .map((slug) => `  /posts/${slug}`)
+        .join("\n")}`,
+    );
   } finally {
     await client.end();
   }
