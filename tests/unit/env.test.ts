@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { EnvError, parseEnv } from "@/lib/env";
+import { EnvError, parseEnv, requireBlobEnv } from "@/lib/env";
 
 const validEnv = {
   DATABASE_URL: "postgres://user:pass@localhost:5432/blog",
@@ -27,5 +27,23 @@ describe("parseEnv", () => {
 
     expect(env.DATABASE_URL_TEST).toContain("blog_test");
     expect(env.SESSION_SECRET).toBeDefined();
+  });
+});
+
+describe("requireBlobEnv", () => {
+  it("requireBlobEnv throws when the blob token is missing", () => {
+    const env = parseEnv(validEnv);
+    expect(() => requireBlobEnv(env)).toThrow(EnvError);
+    expect(() => requireBlobEnv(env)).toThrow(/BLOB_READ_WRITE_TOKEN/);
+  });
+
+  it("requireBlobEnv returns the token when present", () => {
+    const env = parseEnv({
+      ...validEnv,
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_test_token",
+    });
+    expect(requireBlobEnv(env).BLOB_READ_WRITE_TOKEN).toBe(
+      "vercel_blob_rw_test_token",
+    );
   });
 });

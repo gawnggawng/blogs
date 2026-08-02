@@ -57,6 +57,17 @@ export function requireAuthEnv(env: Env = getEnv()): {
   };
 }
 
+export function requireBlobEnv(env: Env = getEnv()): {
+  BLOB_READ_WRITE_TOKEN: string;
+} {
+  if (!env.BLOB_READ_WRITE_TOKEN) {
+    throw new EnvError(
+      "Invalid environment: BLOB_READ_WRITE_TOKEN is required for uploads",
+    );
+  }
+  return { BLOB_READ_WRITE_TOKEN: env.BLOB_READ_WRITE_TOKEN };
+}
+
 /** Test-only: clear the lazy getEnv cache. */
 export function resetEnvCacheForTests(): void {
   cached = undefined;
