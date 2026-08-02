@@ -1,5 +1,7 @@
-import { relations } from "drizzle-orm";
+import { relations, SQL, sql } from "drizzle-orm";
 import {
+  customType,
+  index,
   jsonb,
   pgTable,
   text,
@@ -12,23 +14,38 @@ import type { PostBody } from "@/lib/content/doc";
 
 export type { PostBody };
 
-export const posts = pgTable("posts", {
-  id: uuid("id")
-    .primaryKey()
-    .$defaultFn(() => uuidv7()),
-  slug: text("slug").notNull().unique(),
-  title: text("title").notNull(),
-  body: jsonb("body").$type<PostBody>().notNull(),
-  plainText: text("plain_text").notNull().default(""),
-  publishedAt: timestamp("published_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
+const tsvector = customType<{ data: string }>({
+  dataType() {
+    return "tsvector";
+  },
 });
+
+export const posts = pgTable(
+  "posts",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    body: jsonb("body").$type<PostBody>().notNull(),
+    plainText: text("plain_text").notNull().default(""),
+    searchVector: tsvector("search_vector").generatedAlwaysAs(
+      (): SQL =>
+        sql`setweight(to_tsvector('english', ${posts.title}), 'A')
+          || setweight(to_tsvector('english', ${posts.plainText}), 'B')`,
+    ),
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [index("posts_search_vector_idx").using("gin", t.searchVector)],
+);
 
 export const comments = pgTable("comments", {
   id: uuid("id")

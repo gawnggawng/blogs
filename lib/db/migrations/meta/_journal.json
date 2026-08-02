@@ -8,6 +8,13 @@
       "when": 1785648212191,
       "tag": "0000_unknown_leo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785671018908,
+      "tag": "0001_shiny_salo",
+      "breakpoints": true
     }
   ]
 }
