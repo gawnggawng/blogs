@@ -16,7 +16,6 @@ import githubDark from "@shikijs/themes/github-dark";
 import githubLight from "@shikijs/themes/github-light";
 import {
   createHighlighterCoreSync,
-  stringifyTokenStyle,
   type HighlighterCore,
 } from "shiki/core";
 import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
@@ -26,7 +25,7 @@ export const HIGHLIGHT_THEMES = {
   dark: "github-dark",
 } as const;
 
-/** Language ids offered by the editor picker and accepted by tokenizeCode. */
+/** Language ids offered by the editor picker. */
 export const HIGHLIGHT_LANGUAGES = [
   "typescript",
   "javascript",
@@ -45,25 +44,6 @@ export const HIGHLIGHT_LANGUAGES = [
 ] as const;
 
 export type HighlightLanguage = (typeof HIGHLIGHT_LANGUAGES)[number];
-
-export type HighlightToken = {
-  text: string;
-  color?: string;
-};
-
-type ShikiTokenWithStyle = {
-  content: string;
-  color?: string;
-  htmlStyle?: string | Record<string, string>;
-};
-
-function tokenColor(token: ShikiTokenWithStyle): string | undefined {
-  const style = "htmlStyle" in token ? token.htmlStyle : undefined;
-  if (style != null) {
-    return stringifyTokenStyle(style);
-  }
-  return token.color;
-}
 
 const languageModules = [
   typescript,
@@ -95,38 +75,4 @@ export function getSyncHighlighter(): HighlighterCore {
 
 export function isHighlightLanguage(value: string): value is HighlightLanguage {
   return (HIGHLIGHT_LANGUAGES as readonly string[]).includes(value);
-}
-
-/**
- * Tokenize source for editor decorations and (later) the static renderer.
- * Unknown languages return one plain token — never throw.
- */
-export function tokenizeCode(code: string, language: string): HighlightToken[] {
-  if (!isHighlightLanguage(language)) {
-    return [{ text: code }];
-  }
-
-  const tokens = getSyncHighlighter().codeToTokens(code, {
-    lang: language,
-    themes: {
-      light: HIGHLIGHT_THEMES.light,
-      dark: HIGHLIGHT_THEMES.dark,
-    },
-    defaultColor: false,
-  });
-
-  const flat: HighlightToken[] = [];
-  for (const line of tokens.tokens) {
-    for (const token of line) {
-      flat.push({
-        text: token.content,
-        color: tokenColor(token),
-      });
-    }
-    flat.push({ text: "\n" });
-  }
-  if (flat.length > 0 && flat[flat.length - 1]?.text === "\n") {
-    flat.pop();
-  }
-  return flat;
 }

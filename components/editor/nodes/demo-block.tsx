@@ -6,19 +6,33 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 
-import {
-  demoEntries,
-  demoRegistry,
-  type DemoKey,
-  resolveDemo,
-} from "@/components/demos/registry";
+import { BinarySearchDemo } from "@/components/demos/binary-search-demo";
+import { DebounceDemo } from "@/components/demos/debounce-demo";
+import { MissingDemo } from "@/components/demos/missing-demo";
 import { DemoBlock } from "@/lib/editor/demo-block";
 
-function selectedDemoKey(key: string | null): DemoKey {
-  if (key && key in demoRegistry) {
-    return key as DemoKey;
+type DemoKey = "debounce" | "binary-search";
+
+const demoTitles: Record<DemoKey, string> = {
+  debounce: "Debounce",
+  "binary-search": "Binary search",
+};
+
+const demoKeys = Object.keys(demoTitles) as DemoKey[];
+
+function isDemoKey(value: string | null): value is DemoKey {
+  return value !== null && value in demoTitles;
+}
+
+function DemoPreview({ demoKey }: Readonly<{ demoKey: string | null }>) {
+  switch (demoKey) {
+    case "debounce":
+      return <DebounceDemo />;
+    case "binary-search":
+      return <BinarySearchDemo />;
+    default:
+      return <MissingDemo demoKey={demoKey ?? ""} />;
   }
-  return demoEntries[0].key;
 }
 
 export function DemoBlockFrame({
@@ -30,23 +44,27 @@ export function DemoBlockFrame({
   onDemoKeyChange: (key: string) => void;
   onDelete: () => void;
 }>) {
-  const resolved = resolveDemo(demoKey);
-  const Demo = resolved.component;
+  const known = isDemoKey(demoKey);
 
   return (
     <div className="not-typeset my-4 rounded-md border border-border bg-card p-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
-          Demo
+          <span>Demo</span>
           <select
             aria-label="Demo"
             className="rounded-md border border-border bg-background px-2 py-1 text-foreground"
-            value={selectedDemoKey(demoKey)}
+            value={known ? demoKey : ""}
             onChange={(event) => onDemoKeyChange(event.target.value)}
           >
-            {demoEntries.map((entry) => (
-              <option key={entry.key} value={entry.key}>
-                {entry.title}
+            {known ? null : (
+              <option value="" disabled>
+                {demoKey ? `Missing: ${demoKey}` : "Select demo"}
+              </option>
+            )}
+            {demoKeys.map((key) => (
+              <option key={key} value={key}>
+                {demoTitles[key]}
               </option>
             ))}
           </select>
@@ -59,12 +77,16 @@ export function DemoBlockFrame({
           Remove demo
         </button>
       </div>
-      <Demo demoKey={demoKey ?? ""} />
+      <DemoPreview demoKey={demoKey} />
     </div>
   );
 }
 
-function DemoBlockView({ node, updateAttributes, deleteNode }: NodeViewProps) {
+function DemoBlockView({
+  node,
+  updateAttributes,
+  deleteNode,
+}: Readonly<NodeViewProps>) {
   const demoKey =
     typeof node.attrs.demoKey === "string" ? node.attrs.demoKey : null;
 

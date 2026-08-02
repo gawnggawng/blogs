@@ -9,8 +9,8 @@ import {
   assertClientFileAllowed,
   ImageAltField,
   insertUploadedImage,
-  UPLOAD_MAX_BYTES,
 } from "@/components/editor/nodes/image";
+import { UPLOAD_MAX_BYTES } from "@/lib/content/upload";
 
 const uploadMock = vi.fn();
 

@@ -1,5 +1,7 @@
 import type { Editor } from "@tiptap/core";
 
+import { insertImageFromFilePicker } from "@/components/editor/nodes/image";
+
 export type SlashItem = {
   title: string;
   keywords: string[];
@@ -41,13 +43,7 @@ export const slashItems: SlashItem[] = [
   {
     title: "Image",
     keywords: ["img", "picture", "photo", "upload"],
-    command: (editor) => {
-      void import("@/components/editor/nodes/image").then(
-        ({ insertImageFromFilePicker }) => {
-          insertImageFromFilePicker(editor);
-        },
-      );
-    },
+    command: (editor) => insertImageFromFilePicker(editor),
   },
   {
     title: "Demo",

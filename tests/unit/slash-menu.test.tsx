@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { filterSlashItems, slashItems } from "@/lib/editor/slash-items";
+import { filterSlashItems, slashItems } from "@/components/editor/slash-items";
 
 describe("filterSlashItems", () => {
   it("filters by title or keywords", () => {

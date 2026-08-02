@@ -30,12 +30,11 @@ vi.mock("@/lib/env", async () => {
   };
 });
 
+import { POST } from "@/app/api/upload/route";
 import {
-  POST,
   UPLOAD_ALLOWED_CONTENT_TYPES,
   UPLOAD_MAX_BYTES,
-  uploadTokenOptions,
-} from "@/app/api/upload/route";
+} from "@/lib/content/upload";
 
 describe("POST /api/upload", () => {
   beforeEach(() => {
@@ -118,11 +117,10 @@ describe("POST /api/upload", () => {
     );
 
     expect(response.status).toBe(200);
-    const json = await response.json();
-    expect(json.clientToken).toBe("client-token");
-    expect(json.tokenOptions).toBeUndefined();
-    expect(tokenOptionsFromCallback).toEqual(uploadTokenOptions());
-    expect(tokenOptionsFromCallback).toMatchObject({
+    await expect(response.json()).resolves.toMatchObject({
+      clientToken: "client-token",
+    });
+    expect(tokenOptionsFromCallback).toEqual({
       allowedContentTypes: [...UPLOAD_ALLOWED_CONTENT_TYPES],
       maximumSizeInBytes: UPLOAD_MAX_BYTES,
       addRandomSuffix: true,

@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import type { PostBody } from '@/lib/content/doc';
 
 import { editorExtensions } from './editor-extensions';
+import { insertUploadedImage } from './nodes/image';
 import { PublishControls } from './publish-controls';
 import { EditorToolbar } from './toolbar';
 
@@ -54,13 +55,7 @@ export function PostEditor({
           return false;
         }
         event.preventDefault();
-        void import('./nodes/image').then(({ insertUploadedImage }) => {
-          const editor = editorRef.current;
-          if (!editor) {
-            return;
-          }
-          void insertUploadedImage(editor, file);
-        });
+        insertUploadedImage(current, file);
         return true;
       },
       handleDrop(view, event) {
@@ -72,17 +67,11 @@ export function PostEditor({
           return false;
         }
         event.preventDefault();
-        const position = view.posAtCoords({
-          left: event.clientX,
-          top: event.clientY,
-        })?.pos;
-        void import('./nodes/image').then(({ insertUploadedImage }) => {
-          const editor = editorRef.current;
-          if (!editor) {
-            return;
-          }
-          void insertUploadedImage(editor, file, position);
-        });
+        insertUploadedImage(
+          current,
+          file,
+          view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos,
+        );
         return true;
       },
     },

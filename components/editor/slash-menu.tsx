@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 
-import { type SlashItem } from "@/lib/editor/slash-items";
+import { type SlashItem } from "./slash-items";
 
 export type SlashMenuHandle = {
   onKeyDown: (props: { event: KeyboardEvent }) => boolean;

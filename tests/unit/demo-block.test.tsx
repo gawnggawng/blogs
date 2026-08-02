@@ -9,15 +9,27 @@ afterEach(() => {
 });
 
 describe("DemoBlockFrame", () => {
-  it("renders the missing placeholder for an unknown key", () => {
+  it("renders the missing placeholder for an unknown key", async () => {
+    const user = userEvent.setup();
+    const onDemoKeyChange = vi.fn();
+
     render(
       <DemoBlockFrame
         demoKey="ghost"
-        onDemoKeyChange={vi.fn()}
+        onDemoKeyChange={onDemoKeyChange}
         onDelete={vi.fn()}
       />,
     );
     expect(screen.getByRole("status")).toHaveTextContent(/ghost/i);
+    expect(screen.getByRole("combobox", { name: /demo/i })).toHaveDisplayValue(
+      /missing: ghost/i,
+    );
+
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: /demo/i }),
+      "debounce",
+    );
+    expect(onDemoKeyChange).toHaveBeenCalledWith("debounce");
   });
 
   it("changes key through the picker and supports delete", async () => {

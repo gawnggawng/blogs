@@ -12,12 +12,12 @@ export function PublishControls({
   published,
   getDraft,
   awaitPendingSave,
-}: {
+}: Readonly<{
   postId: string;
   published: boolean;
   getDraft: () => { title: string; body: PostBody };
   awaitPendingSave: () => Promise<void>;
-}) {
+}>) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);

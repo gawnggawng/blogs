@@ -14,8 +14,6 @@ import {
   UPLOAD_MAX_BYTES,
 } from "@/lib/content/upload";
 
-export { UPLOAD_MAX_BYTES };
-
 export function assertClientFileAllowed(file: File): void {
   if (
     !(UPLOAD_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)
@@ -105,7 +103,7 @@ export function ImageAltField({
   return (
     <div className="flex flex-col gap-1" contentEditable={false}>
       <label className="text-xs text-muted-foreground">
-        Alt text
+        <span>Alt text</span>
         <input
           aria-label="Alt text"
           className="mt-1 w-full rounded-md border border-border bg-background px-2 py-1 text-sm text-foreground"
@@ -122,7 +120,11 @@ export function ImageAltField({
   );
 }
 
-function ImageView({ node, updateAttributes, deleteNode }: NodeViewProps) {
+function ImageView({
+  node,
+  updateAttributes,
+  deleteNode,
+}: Readonly<NodeViewProps>) {
   const src = String(node.attrs.src ?? "");
   const alt = String(node.attrs.alt ?? "");
 

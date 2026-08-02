@@ -3,9 +3,8 @@ import { ReactRenderer } from "@tiptap/react";
 import Suggestion, { type SuggestionOptions } from "@tiptap/suggestion";
 import tippy, { type Instance as TippyInstance } from "tippy.js";
 
-import { filterSlashItems, type SlashItem } from "@/lib/editor/slash-items";
-
 import { SlashMenu, type SlashMenuHandle } from "./slash-menu";
+import { filterSlashItems, type SlashItem } from "./slash-items";
 
 export const SlashCommand = Extension.create({
   name: "slashCommand",
