@@ -12,9 +12,11 @@ import { FormError } from "@/components/ui/form-error";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-
-/** Must match `COMMENT_HONEYPOT_FIELD` in `@/lib/rate-limit` (server-only module). */
-const HONEYPOT_FIELD = "website";
+import {
+  COMMENT_BODY_MAX,
+  COMMENT_DISPLAY_NAME_MAX,
+  COMMENT_HONEYPOT_FIELD,
+} from "@/lib/comments/policy";
 
 export function CommentForm({
   postId,
@@ -31,43 +33,43 @@ export function CommentForm({
   );
 
   useEffect(() => {
-    if (state?.ok) {
-      formRef.current?.reset();
-      router.refresh();
-    }
+    if (!state?.ok) return;
+    formRef.current?.reset();
+    if (state.data) router.refresh();
   }, [state, router]);
 
   return (
     <form ref={formRef} action={action} className="mt-8 flex flex-col gap-4">
       <input type="hidden" name="postId" value={postId} />
       <input type="hidden" name="formToken" value={formToken} />
-      <div
+      <input
+        type="text"
+        name={COMMENT_HONEYPOT_FIELD}
+        tabIndex={-1}
+        autoComplete="off"
+        defaultValue=""
         aria-hidden="true"
         className="pointer-events-none absolute -left-[9999px] h-0 w-0 overflow-hidden"
-      >
-        <Label htmlFor="comment-website">Website</Label>
-        <Input
-          id="comment-website"
-          name={HONEYPOT_FIELD}
-          type="text"
-          tabIndex={-1}
-          autoComplete="off"
-          defaultValue=""
-        />
-      </div>
+      />
       <div className="flex flex-col gap-2">
         <Label htmlFor="displayName">Name</Label>
         <Input
           id="displayName"
           name="displayName"
-          maxLength={80}
+          maxLength={COMMENT_DISPLAY_NAME_MAX}
           required
           autoComplete="nickname"
         />
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="body">Comment</Label>
-        <Textarea id="body" name="body" required rows={4} maxLength={2000} />
+        <Textarea
+          id="body"
+          name="body"
+          required
+          rows={4}
+          maxLength={COMMENT_BODY_MAX}
+        />
       </div>
       {state && !state.ok ? <FormError>{state.error}</FormError> : null}
       <Button type="submit" disabled={pending} className="self-start">

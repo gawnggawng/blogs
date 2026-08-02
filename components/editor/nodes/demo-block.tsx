@@ -6,7 +6,6 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 
-import { DemoShell } from "@/components/content/demo-shell";
 import { demoEntries, resolveDemo } from "@/components/demos/registry";
 import { DemoBlock } from "@/lib/editor/demo-block";
 
@@ -23,7 +22,7 @@ export function DemoBlockFrame({
   const { component: Component } = resolved;
 
   return (
-    <DemoShell>
+    <div className="not-typeset my-4 rounded-md border border-border bg-card p-3">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>Demo</span>
@@ -54,7 +53,7 @@ export function DemoBlockFrame({
         </button>
       </div>
       <Component />
-    </DemoShell>
+    </div>
   );
 }
 

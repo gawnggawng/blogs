@@ -7,7 +7,7 @@ import { getAuthorSession } from "@/lib/auth/session";
 import { signCommentFormToken } from "@/lib/comments/form-token";
 import { db } from "@/lib/db";
 import { comments } from "@/lib/db/schema";
-import { formatPublishedDate } from "@/lib/format-date";
+import { formatUtcDate } from "@/lib/format-date";
 
 export async function CommentsSection({ postId }: { postId: string }) {
   // Keep this segment request-dynamic so router.refresh() after post/delete
@@ -33,7 +33,7 @@ export async function CommentsSection({ postId }: { postId: string }) {
     id: row.id,
     displayName: row.displayName,
     body: row.body,
-    createdAtLabel: formatPublishedDate(row.createdAt),
+    createdAtLabel: formatUtcDate(row.createdAt),
   }));
 
   return (

@@ -15,7 +15,6 @@ test.describe("comment rate limit", () => {
       const body = `burst-${i}-${Date.now()}`;
       await page.getByLabel(/^name$/i).fill("Burst");
       await page.getByLabel(/^comment$/i).fill(body);
-      // Satisfy min elapsed: wait 3.1s before each submit after first paint
       await page.waitForTimeout(3500);
       await page.getByRole("button", { name: /post comment/i }).click();
       await expect(page.getByText(body, { exact: true })).toBeVisible({

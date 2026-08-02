@@ -31,17 +31,13 @@ test.describe("publish flow", () => {
     await expect(page).toHaveURL(/\/studio\/posts\//);
 
     await page.getByLabel(/^post title$/i).fill(title);
-    // Let debounced save pick up the title before typing the body.
-    await page.waitForTimeout(800);
+    await expect(page.getByLabel(/^post title$/i)).toHaveValue(title);
     const editor = page.locator(".tiptap").first();
     await editor.click();
     await page.keyboard.type(bodyMarker);
-    await page.waitForTimeout(800);
+    await expect(editor.getByText(bodyMarker)).toBeVisible();
 
     await page.getByRole("button", { name: /^publish$/i }).click();
-    // Do not wait for Unpublish in-place — router.refresh after publish can leave
-    // the button pending; assert via a full navigation instead.
-    await page.waitForTimeout(2000);
     await page.goto("/");
     await expect(page.getByRole("link", { name: title })).toBeVisible({
       timeout: 30_000,
@@ -60,7 +56,9 @@ test.describe("publish flow", () => {
     ).toBeVisible({ timeout: 30_000 });
     await page.locator(".tiptap").first().click();
     await page.keyboard.type(` ${editedMarker}`);
-    await page.waitForTimeout(2500);
+    await expect(page.locator(".tiptap").first().getByText(editedMarker)).toBeVisible();
+    // Debounced save — wait until a subsequent navigation can see it.
+    await page.waitForTimeout(1500);
 
     await page.goto(`/posts/${slug}`);
     await expect(page.getByText(editedMarker)).toBeVisible({
@@ -68,8 +66,8 @@ test.describe("publish flow", () => {
     });
 
     await page.getByLabel(/^name$/i).fill("Cache Probe");
-    await page.waitForTimeout(3500);
     await page.getByLabel(/^comment$/i).fill(commentMarker);
+    await page.waitForTimeout(3500);
     await page.getByRole("button", { name: /post comment/i }).click();
     await expect(page.getByText(commentMarker)).toBeVisible({
       timeout: 10_000,
@@ -79,7 +77,6 @@ test.describe("publish flow", () => {
     await page.goto("/studio");
     await page.getByRole("link", { name: title }).click();
     await page.getByRole("button", { name: /^unpublish$/i }).click();
-    await page.waitForTimeout(2000);
     await page.goto("/");
     await expect(page.getByRole("link", { name: title })).toHaveCount(0);
     await page.goto(`/search?q=${encodeURIComponent(title)}`);

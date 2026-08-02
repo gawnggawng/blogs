@@ -19,14 +19,10 @@ export async function signCommentFormToken(
     .sign(secretKey());
 }
 
-export type FormTokenClaims = {
-  purpose: string;
-  iat: number;
-};
-
+/** Returns the token `iat` (seconds) or null if invalid / wrong purpose / expired. */
 export async function verifyCommentFormToken(
   token: string | undefined,
-): Promise<FormTokenClaims | null> {
+): Promise<number | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secretKey(), {
@@ -34,7 +30,7 @@ export async function verifyCommentFormToken(
     });
     if (payload.purpose !== PURPOSE) return null;
     if (typeof payload.iat !== "number") return null;
-    return { purpose: PURPOSE, iat: payload.iat };
+    return payload.iat;
   } catch {
     return null;
   }

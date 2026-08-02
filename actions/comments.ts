@@ -4,27 +4,25 @@ import { and, eq, isNotNull } from "drizzle-orm";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
+import { type ActionResult } from "@/lib/action-result";
 import { getAuthorSession } from "@/lib/auth/session";
 import { verifyCommentFormToken } from "@/lib/comments/form-token";
-import { db } from "@/lib/db";
-import { comments, posts } from "@/lib/db/schema";
 import {
   COMMENT_BODY_MAX,
   COMMENT_DISPLAY_NAME_MAX,
-  COMMENT_FORM_MAX_AGE_MS,
   COMMENT_HONEYPOT_FIELD,
   COMMENT_MIN_ELAPSED_MS,
+} from "@/lib/comments/policy";
+import { db } from "@/lib/db";
+import { comments, posts } from "@/lib/db/schema";
+import {
   COMMENT_RATE,
   consumeRateLimit,
   getRequestIp,
   hashIp,
 } from "@/lib/rate-limit";
 
-export type ActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
-
-export type CreateCommentState = ActionResult<{ id: string }>;
+export type CreateCommentState = ActionResult<{ id: string } | null>;
 
 const createSchema = z.object({
   postId: z.uuid(),
@@ -39,10 +37,6 @@ const createSchema = z.object({
     .min(1, "Comment is required.")
     .max(COMMENT_BODY_MAX, "Comment is too long."),
 });
-
-function unauthorized<T = void>(): ActionResult<T> {
-  return { ok: false, error: "Unauthorized" };
-}
 
 export async function createComment(
   _prev: CreateCommentState | undefined,
@@ -80,23 +74,20 @@ export async function createComment(
       max: COMMENT_RATE.max,
       windowMs: COMMENT_RATE.windowMs,
     });
-    return { ok: true, data: { id: uuidv7() } };
+    // Success-shaped for bots; null id so the client does not treat it as a real post.
+    return { ok: true, data: null };
   }
 
-  const claims = await verifyCommentFormToken(
+  const iat = await verifyCommentFormToken(
     String(formData.get("formToken") ?? ""),
   );
-  if (!claims) {
+  if (iat == null) {
     return { ok: false, error: "Something went wrong. Reload and try again." };
   }
 
-  const issuedAtMs = claims.iat * 1000;
-  const ageMs = Date.now() - issuedAtMs;
+  const ageMs = Date.now() - iat * 1000;
   if (ageMs < COMMENT_MIN_ELAPSED_MS) {
     return { ok: false, error: "Please wait a moment and try again." };
-  }
-  if (ageMs > COMMENT_FORM_MAX_AGE_MS) {
-    return { ok: false, error: "Something went wrong. Reload and try again." };
   }
 
   const limit = await consumeRateLimit({
@@ -127,7 +118,7 @@ export async function deleteComment(input: {
   id: string;
 }): Promise<ActionResult> {
   if (!(await getAuthorSession())) {
-    return unauthorized();
+    return { ok: false, error: "Unauthorized" };
   }
 
   const idResult = z.uuid().safeParse(input.id);

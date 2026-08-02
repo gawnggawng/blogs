@@ -25,9 +25,8 @@ describe("comment form token", () => {
 
   it("round-trips a signed token", async () => {
     const token = await signCommentFormToken();
-    const claims = await verifyCommentFormToken(token);
-    expect(claims?.purpose).toBe("comment-form");
-    expect(typeof claims?.iat).toBe("number");
+    const iat = await verifyCommentFormToken(token);
+    expect(typeof iat).toBe("number");
   });
 
   it("rejects forged tokens", async () => {

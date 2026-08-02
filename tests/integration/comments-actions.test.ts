@@ -3,11 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { v7 as uuidv7 } from "uuid";
 
 import { emptyDoc } from "@/lib/content/doc";
-import { comments, posts } from "@/lib/db/schema";
 import {
   COMMENT_HONEYPOT_FIELD,
   COMMENT_MIN_ELAPSED_MS,
-} from "@/lib/rate-limit";
+} from "@/lib/comments/policy";
+import { comments, posts, rateLimitEvents } from "@/lib/db/schema";
+import { COMMENT_RATE, LOGIN_RATE } from "@/lib/rate-limit";
 
 import { testDb } from "./setup";
 
@@ -56,6 +57,7 @@ vi.mock("@/lib/auth/session", async () => {
   };
 });
 
+import { login } from "@/actions/auth";
 import { createComment, deleteComment } from "@/actions/comments";
 import { signCommentFormToken } from "@/lib/comments/form-token";
 
@@ -72,12 +74,12 @@ async function insertPublishedPost(title = "Commentable") {
   return id;
 }
 
-function commentForm(fields: Record<string, string>): FormData {
-  const fd = new FormData();
+function fd(fields: Record<string, string>): FormData {
+  const form = new FormData();
   for (const [k, v] of Object.entries(fields)) {
-    fd.set(k, v);
+    form.set(k, v);
   }
-  return fd;
+  return form;
 }
 
 async function validCommentFields(
@@ -86,7 +88,7 @@ async function validCommentFields(
   const token = await signCommentFormToken(
     Date.now() - COMMENT_MIN_ELAPSED_MS - 50,
   );
-  return commentForm({
+  return fd({
     formToken: token,
     [COMMENT_HONEYPOT_FIELD]: "",
     ...fields,
@@ -109,7 +111,7 @@ describe("comments actions", () => {
       }),
     );
     expect(result).toMatchObject({ ok: true });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok || !result.data) throw new Error("expected comment id");
     const [row] = await testDb
       .select()
       .from(comments)
@@ -124,16 +126,19 @@ describe("comments actions", () => {
     await expect(
       createComment(
         undefined,
-        commentForm({ postId, displayName: "  ", body: "x" }),
+        fd({ postId, displayName: "  ", body: "x" }),
       ),
     ).resolves.toMatchObject({ ok: false });
     await expect(
       createComment(
         undefined,
-        commentForm({ postId, displayName: "Ada", body: "" }),
+        fd({ postId, displayName: "Ada", body: "" }),
       ),
     ).resolves.toMatchObject({ ok: false });
-    const rows = await testDb.select().from(comments).where(eq(comments.postId, postId));
+    const rows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, postId));
     expect(rows).toHaveLength(0);
   });
 
@@ -141,7 +146,7 @@ describe("comments actions", () => {
     const postId = await insertPublishedPost();
     const result = await createComment(
       undefined,
-      commentForm({
+      fd({
         postId,
         displayName: "Ada",
         body: "x".repeat(2001),
@@ -163,7 +168,7 @@ describe("comments actions", () => {
     await expect(
       createComment(
         undefined,
-        commentForm({
+        fd({
           postId: draftId,
           displayName: "Ada",
           body: "Nope",
@@ -173,7 +178,7 @@ describe("comments actions", () => {
     await expect(
       createComment(
         undefined,
-        commentForm({
+        fd({
           postId: uuidv7(),
           displayName: "Ada",
           body: "Nope",
@@ -192,7 +197,7 @@ describe("comments actions", () => {
         body: "To delete",
       }),
     );
-    if (!created.ok) throw new Error(created.error);
+    if (!created.ok || !created.data) throw new Error("expected comment id");
 
     sessionState.authed = false;
     await expect(deleteComment({ id: created.data.id })).resolves.toMatchObject({
@@ -222,12 +227,161 @@ describe("comments actions", () => {
       }),
     );
     expect(result).toMatchObject({ ok: true });
-    if (!result.ok) throw new Error(result.error);
+    if (!result.ok || !result.data) throw new Error("expected comment id");
     const [row] = await testDb
       .select()
       .from(comments)
       .where(eq(comments.id, result.data.id));
     expect(row.displayName).toBe("<b>Ada</b>");
     expect(row.body).toBe("<script>alert(1)</script>");
+  });
+});
+
+describe("comment abuse controls", () => {
+  it("AE4: rejects the next comment inside the window with no row", async () => {
+    const postId = await insertPublishedPost();
+    const oldEnough = Date.now() - COMMENT_MIN_ELAPSED_MS - 50;
+    for (let i = 0; i < COMMENT_RATE.max; i++) {
+      const token = await signCommentFormToken(oldEnough);
+      const result = await createComment(
+        undefined,
+        fd({
+          postId,
+          displayName: "Ada",
+          body: `Comment ${i}`,
+          formToken: token,
+          [COMMENT_HONEYPOT_FIELD]: "",
+        }),
+      );
+      expect(result.ok).toBe(true);
+    }
+    const token = await signCommentFormToken(oldEnough);
+    const blocked = await createComment(
+      undefined,
+      fd({
+        postId,
+        displayName: "Ada",
+        body: "One too many",
+        formToken: token,
+        [COMMENT_HONEYPOT_FIELD]: "",
+      }),
+    );
+    expect(blocked).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/too many|try again/i),
+    });
+    const rows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, postId));
+    expect(rows).toHaveLength(COMMENT_RATE.max);
+  });
+
+  it("filled honeypot looks successful, records event, creates no comment", async () => {
+    const postId = await insertPublishedPost();
+    const token = await signCommentFormToken(
+      Date.now() - COMMENT_MIN_ELAPSED_MS - 50,
+    );
+    const before = await testDb.select().from(rateLimitEvents);
+    const result = await createComment(
+      undefined,
+      fd({
+        postId,
+        displayName: "Bot",
+        body: "spam",
+        formToken: token,
+        [COMMENT_HONEYPOT_FIELD]: "https://spam.example",
+      }),
+    );
+    expect(result).toEqual({ ok: true, data: null });
+    const rows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, postId));
+    expect(rows).toHaveLength(0);
+    const after = await testDb.select().from(rateLimitEvents);
+    expect(after.length).toBeGreaterThan(before.length);
+  });
+
+  it("rejects submits faster than the minimum elapsed time", async () => {
+    const postId = await insertPublishedPost();
+    const token = await signCommentFormToken(Date.now());
+    const result = await createComment(
+      undefined,
+      fd({
+        postId,
+        displayName: "Ada",
+        body: "Too fast",
+        formToken: token,
+        [COMMENT_HONEYPOT_FIELD]: "",
+      }),
+    );
+    expect(result).toMatchObject({ ok: false });
+    const rows = await testDb
+      .select()
+      .from(comments)
+      .where(eq(comments.postId, postId));
+    expect(rows).toHaveLength(0);
+  });
+
+  it("rejects forged form tokens", async () => {
+    const postId = await insertPublishedPost();
+    const result = await createComment(
+      undefined,
+      fd({
+        postId,
+        displayName: "Ada",
+        body: "Forged",
+        formToken: "not.a.jwt",
+        [COMMENT_HONEYPOT_FIELD]: "",
+      }),
+    );
+    expect(result).toMatchObject({ ok: false });
+  });
+
+  it("deleting a comment does not restore budget", async () => {
+    const postId = await insertPublishedPost();
+    const oldEnough = Date.now() - COMMENT_MIN_ELAPSED_MS - 50;
+    const ids: string[] = [];
+    for (let i = 0; i < COMMENT_RATE.max; i++) {
+      const token = await signCommentFormToken(oldEnough);
+      const result = await createComment(
+        undefined,
+        fd({
+          postId,
+          displayName: "Ada",
+          body: `Keep ${i}`,
+          formToken: token,
+          [COMMENT_HONEYPOT_FIELD]: "",
+        }),
+      );
+      if (!result.ok || !result.data) throw new Error(result.ok ? "null id" : result.error);
+      ids.push(result.data.id);
+    }
+    for (const id of ids) {
+      await testDb.delete(comments).where(eq(comments.id, id));
+    }
+    const token = await signCommentFormToken(oldEnough);
+    const blocked = await createComment(
+      undefined,
+      fd({
+        postId,
+        displayName: "Ada",
+        body: "Should fail",
+        formToken: token,
+        [COMMENT_HONEYPOT_FIELD]: "",
+      }),
+    );
+    expect(blocked.ok).toBe(false);
+  });
+});
+
+describe("login abuse controls", () => {
+  it("throttles after LOGIN_RATE.max failed attempts", async () => {
+    let last: { error?: string } | undefined;
+    for (let i = 0; i < LOGIN_RATE.max + 1; i++) {
+      last = await login(undefined, fd({ password: `wrong-${i}` }));
+    }
+    expect(last?.error).toMatch(/too many|try again/i);
   });
 });

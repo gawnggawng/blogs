@@ -1,4 +1,3 @@
-import { DemoShell } from "@/components/content/demo-shell";
 import { resolveDemo } from "@/components/demos/registry";
 
 export function ArticleDemoEmbed({
@@ -7,8 +6,8 @@ export function ArticleDemoEmbed({
   const { component: Component } = resolveDemo(demoKey);
 
   return (
-    <DemoShell>
+    <div className="not-typeset my-4 rounded-md border border-border bg-card p-3">
       <Component />
-    </DemoShell>
+    </div>
   );
 }

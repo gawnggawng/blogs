@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import type { FeedItem } from "@/lib/feed/query";
-import { formatPublishedDate } from "@/lib/format-date";
+import { formatUtcDate } from "@/lib/format-date";
 
 const linkClass =
   "text-foreground underline decoration-transparent underline-offset-[0.18em] decoration-1 transition-colors duration-200 hover:text-primary hover:decoration-primary motion-reduce:transition-none";
@@ -44,7 +44,7 @@ export function FeedRow({
       </Heading>
       <p className={v.date}>
         <time dateTime={post.publishedAt}>
-          {formatPublishedDate(post.publishedAt)}
+          {formatUtcDate(post.publishedAt)}
         </time>
       </p>
       <p className={v.excerpt}>{post.excerpt}</p>

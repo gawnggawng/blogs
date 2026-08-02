@@ -5,6 +5,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
+import { type ActionResult } from "@/lib/action-result";
 import { getAuthorSession } from "@/lib/auth/session";
 import { emptyDoc, type PostBody } from "@/lib/content/doc";
 import {
@@ -16,9 +17,7 @@ import { posts } from "@/lib/db/schema";
 import { extractPlainText } from "@/lib/editor/plain-text";
 import { slugifyTitle } from "@/lib/slug";
 
-export type ActionResult<T = void> =
-  | { ok: true; data: T }
-  | { ok: false; error: string };
+export type { ActionResult };
 
 const bodySchema: z.ZodType<PostBody> = z.object({
   type: z.literal("doc"),
@@ -50,13 +49,6 @@ const saveSchema = z.object({
 
 function unauthorized<T = void>(): ActionResult<T> {
   return { ok: false, error: "Unauthorized" };
-}
-
-async function requireAuthorAction<T = void>(): Promise<ActionResult<T> | null> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
-  }
-  return null;
 }
 
 function invalidatePosts(slug?: string): void {
@@ -107,9 +99,8 @@ async function flushDraft(input: {
 }
 
 export async function createPost(): Promise<ActionResult<{ id: string }>> {
-  const denied = await requireAuthorAction<{ id: string }>();
-  if (denied) {
-    return denied;
+  if (!(await getAuthorSession())) {
+    return unauthorized();
   }
 
   const id = uuidv7();
@@ -132,9 +123,8 @@ export async function saveDraft(input: {
   title: string;
   body: unknown;
 }): Promise<ActionResult> {
-  const denied = await requireAuthorAction();
-  if (denied) {
-    return denied;
+  if (!(await getAuthorSession())) {
+    return unauthorized();
   }
 
   const parsed = saveSchema.safeParse(input);
@@ -171,9 +161,8 @@ export async function publishPost(input: {
   title?: string;
   body?: unknown;
 }): Promise<ActionResult<{ slug: string }>> {
-  const denied = await requireAuthorAction<{ slug: string }>();
-  if (denied) {
-    return denied;
+  if (!(await getAuthorSession())) {
+    return unauthorized();
   }
 
   const idResult = z.uuid().safeParse(input.id);
@@ -222,9 +211,8 @@ export async function unpublishPost(input: {
   title?: string;
   body?: unknown;
 }): Promise<ActionResult> {
-  const denied = await requireAuthorAction();
-  if (denied) {
-    return denied;
+  if (!(await getAuthorSession())) {
+    return unauthorized();
   }
 
   const idResult = z.uuid().safeParse(input.id);
@@ -258,9 +246,8 @@ export async function unpublishPost(input: {
 export async function deletePost(input: {
   id: string;
 }): Promise<ActionResult> {
-  const denied = await requireAuthorAction();
-  if (denied) {
-    return denied;
+  if (!(await getAuthorSession())) {
+    return unauthorized();
   }
 
   const idResult = z.uuid().safeParse(input.id);
