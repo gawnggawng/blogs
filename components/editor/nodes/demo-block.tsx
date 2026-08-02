@@ -6,33 +6,16 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 
-import { BinarySearchDemo } from "@/components/demos/binary-search-demo";
-import { DebounceDemo } from "@/components/demos/debounce-demo";
-import { MissingDemo } from "@/components/demos/missing-demo";
+import { demoEntries, resolveDemo } from "@/components/demos/registry";
 import { DemoBlock } from "@/lib/editor/demo-block";
 
-type DemoKey = "debounce" | "binary-search";
-
-const demoTitles: Record<DemoKey, string> = {
-  debounce: "Debounce",
-  "binary-search": "Binary search",
-};
-
-const demoKeys = Object.keys(demoTitles) as DemoKey[];
-
-function isDemoKey(value: string | null): value is DemoKey {
-  return value !== null && value in demoTitles;
-}
-
 function DemoPreview({ demoKey }: Readonly<{ demoKey: string | null }>) {
-  switch (demoKey) {
-    case "debounce":
-      return <DebounceDemo />;
-    case "binary-search":
-      return <BinarySearchDemo />;
-    default:
-      return <MissingDemo demoKey={demoKey ?? ""} />;
+  const resolved = resolveDemo(demoKey);
+  const Component = resolved.component;
+  if (resolved.missing) {
+    return <Component demoKey={resolved.demoKey} />;
   }
+  return <Component />;
 }
 
 export function DemoBlockFrame({
@@ -44,7 +27,7 @@ export function DemoBlockFrame({
   onDemoKeyChange: (key: string) => void;
   onDelete: () => void;
 }>) {
-  const known = isDemoKey(demoKey);
+  const resolved = resolveDemo(demoKey);
 
   return (
     <div className="not-typeset my-4 rounded-md border border-border bg-card p-3">
@@ -54,17 +37,17 @@ export function DemoBlockFrame({
           <select
             aria-label="Demo"
             className="rounded-md border border-border bg-background px-2 py-1 text-foreground"
-            value={known ? demoKey : ""}
+            value={resolved.missing ? "" : demoKey ?? ""}
             onChange={(event) => onDemoKeyChange(event.target.value)}
           >
-            {known ? null : (
+            {resolved.missing ? (
               <option value="" disabled>
-                {demoKey ? `Missing: ${demoKey}` : "Select demo"}
+                {resolved.title}
               </option>
-            )}
-            {demoKeys.map((key) => (
-              <option key={key} value={key}>
-                {demoTitles[key]}
+            ) : null}
+            {demoEntries.map((entry) => (
+              <option key={entry.key} value={entry.key}>
+                {entry.title}
               </option>
             ))}
           </select>

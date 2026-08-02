@@ -76,3 +76,68 @@ export function getSyncHighlighter(): HighlighterCore {
 export function isHighlightLanguage(value: string): value is HighlightLanguage {
   return (HIGHLIGHT_LANGUAGES as readonly string[]).includes(value);
 }
+
+export type HighlightToken = { text: string; color?: string };
+
+function resolveLang(language: string): string {
+  return isHighlightLanguage(language) ? language : "text";
+}
+
+function escapeHtml(code: string): string {
+  return code
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function tokenizeCode(code: string, language: string): HighlightToken[] {
+  const highlighter = getSyncHighlighter();
+  const lang = resolveLang(language);
+  try {
+    const result = highlighter.codeToTokens(code, {
+      lang,
+      theme: HIGHLIGHT_THEMES.light,
+    });
+    return result.tokens.flatMap((line, lineIndex, lines) => {
+      const pieces: HighlightToken[] = line.map((token) => ({
+        text: token.content,
+        color: token.color,
+      }));
+      if (lineIndex < lines.length - 1) {
+        pieces.push({ text: "\n" });
+      }
+      return pieces;
+    });
+  } catch {
+    return [{ text: code }];
+  }
+}
+
+export function highlightCodeHtml(code: string, language: string): string {
+  const highlighter = getSyncHighlighter();
+  const lang = resolveLang(language);
+  try {
+    return highlighter.codeToHtml(code, {
+      lang,
+      themes: {
+        light: HIGHLIGHT_THEMES.light,
+        dark: HIGHLIGHT_THEMES.dark,
+      },
+      defaultColor: false,
+    });
+  } catch {
+    try {
+      return highlighter.codeToHtml(code, {
+        lang: "text",
+        themes: {
+          light: HIGHLIGHT_THEMES.light,
+          dark: HIGHLIGHT_THEMES.dark,
+        },
+        defaultColor: false,
+      });
+    } catch {
+      return `<pre class="shiki"><code>${escapeHtml(code)}</code></pre>`;
+    }
+  }
+}
