@@ -1,11 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+import { clearRateLimitEvents } from "./helpers/clear-rate-limit-events";
+
 const adminPassword = process.env.ADMIN_PASSWORD;
 if (!adminPassword) {
   throw new Error("ADMIN_PASSWORD must be set for e2e comment tests.");
 }
 
 test.describe("comments", () => {
+  test.beforeAll(async () => {
+    await clearRateLimitEvents();
+  });
+
   test("reader posts a comment and sees it without a full navigation", async ({
     page,
   }) => {

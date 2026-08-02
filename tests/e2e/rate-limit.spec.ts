@@ -1,7 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { clearRateLimitEvents } from "./helpers/clear-rate-limit-events";
+
 test.describe("comment rate limit", () => {
   test.setTimeout(120_000);
+
+  test.beforeAll(async () => {
+    await clearRateLimitEvents();
+  });
 
   test("scripted burst is throttled", async ({ page }) => {
     await page.goto("/posts/published-post-3");
