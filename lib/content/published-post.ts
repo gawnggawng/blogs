@@ -1,5 +1,4 @@
 import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { cacheLife, cacheTag } from "next/cache";
 
 import { db } from "@/lib/db";
 import { posts, type Post } from "@/lib/db/schema";
@@ -9,10 +8,6 @@ export const PLACEHOLDER_SLUG = "__placeholder__";
 export async function getPublishedPostBySlug(
   slug: string,
 ): Promise<Post | null> {
-  "use cache";
-  cacheTag("posts", `post:${slug}`);
-  cacheLife("max");
-
   if (slug === PLACEHOLDER_SLUG) {
     return null;
   }
@@ -29,10 +24,6 @@ export async function getPublishedPostBySlug(
 export async function listPublishedSlugs(
   limit = 50,
 ): Promise<Array<{ slug: string }>> {
-  "use cache";
-  cacheTag("posts");
-  cacheLife("max");
-
   return db
     .select({ slug: posts.slug })
     .from(posts)

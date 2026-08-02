@@ -1,7 +1,6 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { updateTag } from "next/cache";
 import { v7 as uuidv7 } from "uuid";
 import { z } from "zod";
 
@@ -46,13 +45,6 @@ const saveSchema = z.object({
 
 function unauthorized<T = void>(): ActionResult<T> {
   return { ok: false, error: "Unauthorized" };
-}
-
-function invalidatePosts(slug?: string): void {
-  updateTag("posts");
-  if (slug) {
-    updateTag(`post:${slug}`);
-  }
 }
 
 async function allocateSlug(
@@ -110,7 +102,6 @@ export async function createPost(): Promise<ActionResult<{ id: string }>> {
     publishedAt: null,
   });
 
-  invalidatePosts();
   return { ok: true, data: { id } };
 }
 
@@ -143,10 +134,6 @@ export async function saveDraft(input: {
 
   if (updated.length === 0) {
     return { ok: false, error: "Post not found." };
-  }
-
-  if (updated[0].publishedAt) {
-    invalidatePosts(updated[0].slug);
   }
 
   return { ok: true, data: undefined };
@@ -198,7 +185,6 @@ export async function publishPost(input: {
     .where(eq(posts.id, post.id))
     .returning();
 
-  invalidatePosts(updated.slug);
   return { ok: true, data: { slug: updated.slug } };
 }
 
@@ -235,7 +221,6 @@ export async function unpublishPost(input: {
     return { ok: false, error: "Post not found." };
   }
 
-  invalidatePosts(updated[0].slug);
   return { ok: true, data: undefined };
 }
 
@@ -260,6 +245,5 @@ export async function deletePost(input: {
     return { ok: false, error: "Post not found." };
   }
 
-  invalidatePosts(deleted[0].slug);
   return { ok: true, data: undefined };
 }

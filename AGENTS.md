@@ -61,9 +61,9 @@ Match the existing files: double quotes, semicolons, named exports for library c
 - **Database**: import `db` from `lib/db/index.ts`. Ids are UUIDv7 generated in application code (`uuid`'s `v7`), because Postgres 17 has no native `uuidv7()`.
 - **Post state** is derived from `published_at` being null. Do not add a status column; one source of truth (U6).
 - **Reads use Route Handlers; mutations use Server Actions** (KTD8). Server Actions dispatch serially and strand concurrent client queries, so the feed and search must not fetch through them.
-- **Caching**: `cacheComponents` is on. Cached reads use `use cache` with `cacheTag` and `cacheLife('max')`; every mutating action must call `updateTag`. With no timer, a mutation that skips invalidation never surfaces its change (KTD7).
+- **Caching**: Cache Components are off. Reader pages and helpers are ordinary dynamic Server Components (no `"use cache"`, `cacheTag`, `cacheLife`, or `updateTag`). Feed and search still use Route Handlers (KTD8).
 - **UI**: add shadcn components with the CLI (`bunx shadcn@latest add ...`) rather than hand-writing into `components/ui/`. This project is on Base UI, so composition uses the `render` prop, not `asChild`.
-- **Theme**: `docs/DESIGN_SYSTEM.md` is the authority on colour, type, and spacing. Never write a raw colour in a component — recolouring must be possible by editing tokens in `app/globals.css` alone. Terracotta (`--primary`) is reserved for links, focus, and primary actions.
+- **Theme**: `docs/DESIGN_SYSTEM.md` is the authority on colour, type, and spacing. Never write a raw colour in a component — recolouring must be possible by editing tokens in `app/globals.css` alone. Cool cyan (`--primary`) is reserved for links, focus, and primary actions.
 - **Article typography** comes from the `typeset` classes in `app/typeset.css` (KTD6), not `@tailwindcss/typography`. Component library is for chrome; the article body is the typographic scale. Do not put utility classes on elements inside a `typeset` wrapper.
 - **Validation**: validate at every trust boundary with Zod. Comments are the only untrusted input on the site — bound the lengths and escape on render.
 

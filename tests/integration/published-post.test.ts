@@ -13,11 +13,6 @@ vi.mock("@/lib/db", () => ({
   },
 }));
 
-vi.mock("next/cache", () => ({
-  cacheTag: vi.fn(),
-  cacheLife: vi.fn(),
-}));
-
 import { getPublishedPostBySlug } from "@/lib/content/published-post";
 
 describe("getPublishedPostBySlug", () => {

@@ -22,8 +22,7 @@ any third-party brand. Three rules follow:
 Tokens are OKLCH under `:root` and `.dark` in `app/globals.css`, exposed
 through `@theme inline`.
 
-- **Dark** backgrounds are near-ink cool slate (`L ≈ 0.16`), not warm charcoal
-  and not pure black.
+- **Dark** backgrounds are near-ink cool slate (`L ≈ 0.16`), not pure black.
 - **Light** backgrounds are cool off-white / pale slate — not cream.
 - **Primary** is cool cyan (hue ~220–230). Light mode uses a darker cyan for
   contrast; dark mode uses a lighter cyan.

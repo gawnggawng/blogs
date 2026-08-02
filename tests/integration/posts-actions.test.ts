@@ -10,10 +10,6 @@ const sessionState = { authed: true };
 
 vi.mock("server-only", () => ({}));
 
-vi.mock("next/cache", () => ({
-  updateTag: vi.fn(),
-}));
-
 vi.mock("@/lib/db", () => ({
   get db() {
     return testDb;

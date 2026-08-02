@@ -2,7 +2,7 @@
 
 Dark-first editorial redesign for the engineering blog. Escapes the warm-paper / terracotta / serif look that converged on the Claude homepage aesthetic. Inspired by [404 Media](https://www.404media.co/)’s **editorial hierarchy** (lead story + dense stack, quiet chrome, high contrast) without copying brand, layout, or assets.
 
-**Status:** Awaiting user review before implementation plan.
+**Status:** Approved.
 
 **Approach:** B — Editorial shell + shadcn primitives; motion via existing `tw-animate-css` + CSS (no Framer).
 
