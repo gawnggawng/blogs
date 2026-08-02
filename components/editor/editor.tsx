@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { saveDraft } from '@/actions/posts';
 import { Input } from '@/components/ui/input';
 import type { PostBody } from '@/lib/content/doc';
+import { takeImageFile } from '@/lib/editor/image-file';
 
 import { editorExtensions } from './editor-extensions';
 import { insertUploadedImage } from './nodes/image';
@@ -47,9 +48,7 @@ export function PostEditor({
         class: 'typeset typeset-article min-h-[20rem] px-1 py-4 focus:outline-none',
       },
       handlePaste(_view, event) {
-        const file = [...(event.clipboardData?.files ?? [])].find((f) =>
-          f.type.startsWith('image/'),
-        );
+        const file = takeImageFile(event.clipboardData);
         const current = editorRef.current;
         if (!file || !current) {
           return false;
@@ -59,9 +58,7 @@ export function PostEditor({
         return true;
       },
       handleDrop(view, event) {
-        const file = [...(event.dataTransfer?.files ?? [])].find((f) =>
-          f.type.startsWith('image/'),
-        );
+        const file = takeImageFile(event.dataTransfer);
         const current = editorRef.current;
         if (!file || !current) {
           return false;

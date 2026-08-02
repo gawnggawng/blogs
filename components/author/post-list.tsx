@@ -17,6 +17,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 
 export type PostListItem = {
   id: string;
@@ -92,9 +93,7 @@ export function PostList({ posts }: { posts: PostListItem[] }) {
       ))}
       {error ? (
         <li>
-          <p className="py-2 text-sm text-destructive" role="alert">
-            {error}
-          </p>
+          <FormError className="py-2">{error}</FormError>
         </li>
       ) : null}
     </ul>

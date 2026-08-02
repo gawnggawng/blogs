@@ -7,6 +7,7 @@ import {
   listPublishedSlugs,
   PLACEHOLDER_SLUG,
 } from "@/lib/content/published-post";
+import { formatPublishedDate } from "@/lib/format-date";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -55,12 +56,7 @@ export default async function ArticlePage({ params }: PageProps) {
           {post.publishedAt ? (
             <p className="not-typeset text-sm text-muted-foreground">
               <time dateTime={post.publishedAt.toISOString()}>
-                {post.publishedAt.toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                  timeZone: "UTC",
-                })}
+                {formatPublishedDate(post.publishedAt)}
               </time>
             </p>
           ) : null}

@@ -52,6 +52,13 @@ function unauthorized<T = void>(): ActionResult<T> {
   return { ok: false, error: "Unauthorized" };
 }
 
+async function requireAuthorAction<T = void>(): Promise<ActionResult<T> | null> {
+  if (!(await getAuthorSession())) {
+    return unauthorized();
+  }
+  return null;
+}
+
 function invalidatePosts(slug?: string): void {
   revalidateTag(POSTS_CACHE_TAG, "max");
   revalidatePath("/");
@@ -100,8 +107,9 @@ async function flushDraft(input: {
 }
 
 export async function createPost(): Promise<ActionResult<{ id: string }>> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
+  const denied = await requireAuthorAction<{ id: string }>();
+  if (denied) {
+    return denied;
   }
 
   const id = uuidv7();
@@ -124,8 +132,9 @@ export async function saveDraft(input: {
   title: string;
   body: unknown;
 }): Promise<ActionResult> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
+  const denied = await requireAuthorAction();
+  if (denied) {
+    return denied;
   }
 
   const parsed = saveSchema.safeParse(input);
@@ -162,8 +171,9 @@ export async function publishPost(input: {
   title?: string;
   body?: unknown;
 }): Promise<ActionResult<{ slug: string }>> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
+  const denied = await requireAuthorAction<{ slug: string }>();
+  if (denied) {
+    return denied;
   }
 
   const idResult = z.uuid().safeParse(input.id);
@@ -212,8 +222,9 @@ export async function unpublishPost(input: {
   title?: string;
   body?: unknown;
 }): Promise<ActionResult> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
+  const denied = await requireAuthorAction();
+  if (denied) {
+    return denied;
   }
 
   const idResult = z.uuid().safeParse(input.id);
@@ -247,8 +258,9 @@ export async function unpublishPost(input: {
 export async function deletePost(input: {
   id: string;
 }): Promise<ActionResult> {
-  if (!(await getAuthorSession())) {
-    return unauthorized();
+  const denied = await requireAuthorAction();
+  if (denied) {
+    return denied;
   }
 
   const idResult = z.uuid().safeParse(input.id);

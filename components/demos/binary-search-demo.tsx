@@ -53,7 +53,7 @@ export function BinarySearchDemo() {
   const [step, setStep] = useState<Step>(initialStep);
 
   return (
-    <div className="not-typeset space-y-3 rounded-md border border-border bg-card p-3 text-sm text-foreground">
+    <div className="space-y-3 text-sm text-foreground">
       <p className="text-muted-foreground">
         Searching for <span className="font-mono text-foreground">{TARGET}</span>{" "}
         in a sorted array

@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 
 import { publishPost, unpublishPost } from "@/actions/posts";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
+
 export function PublishControls({
   postId,
   published,
@@ -44,11 +46,7 @@ export function PublishControls({
       >
         {published ? "Unpublish" : "Publish"}
       </Button>
-      {error ? (
-        <p className="text-xs text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormError className="text-xs">{error}</FormError> : null}
     </div>
   );
 }

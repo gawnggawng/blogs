@@ -15,7 +15,7 @@ export function DebounceDemo() {
   }, [value]);
 
   return (
-    <div className="not-typeset space-y-3 rounded-md border border-border bg-card p-3 text-sm text-foreground">
+    <div className="space-y-3 text-sm text-foreground">
       <label className="block space-y-1.5">
         <span className="text-muted-foreground">Type something</span>
         <Input

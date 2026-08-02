@@ -9,18 +9,3 @@ export function slugifyTitle(title: string): string {
 
   return slug.length > 0 ? slug : "post";
 }
-
-export function uniqueSlug(
-  base: string,
-  existing: ReadonlySet<string>,
-): string {
-  if (!existing.has(base)) {
-    return base;
-  }
-
-  let n = 2;
-  while (existing.has(`${base}-${n}`)) {
-    n += 1;
-  }
-  return `${base}-${n}`;
-}

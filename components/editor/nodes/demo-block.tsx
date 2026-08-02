@@ -6,13 +6,9 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 
+import { DemoShell } from "@/components/content/demo-shell";
 import { demoEntries, resolveDemo } from "@/components/demos/registry";
 import { DemoBlock } from "@/lib/editor/demo-block";
-
-function DemoPreview({ demoKey }: Readonly<{ demoKey: string | null }>) {
-  const { component: Component } = resolveDemo(demoKey);
-  return <Component />;
-}
 
 export function DemoBlockFrame({
   demoKey,
@@ -24,9 +20,10 @@ export function DemoBlockFrame({
   onDelete: () => void;
 }>) {
   const resolved = resolveDemo(demoKey);
+  const { component: Component } = resolved;
 
   return (
-    <div className="not-typeset my-4 rounded-md border border-border bg-card p-3">
+    <DemoShell>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
           <span>Demo</span>
@@ -56,8 +53,8 @@ export function DemoBlockFrame({
           Remove demo
         </button>
       </div>
-      <DemoPreview demoKey={demoKey} />
-    </div>
+      <Component />
+    </DemoShell>
   );
 }
 

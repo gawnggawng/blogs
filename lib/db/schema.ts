@@ -1,4 +1,4 @@
-import { relations, SQL, sql } from "drizzle-orm";
+import { SQL, sql } from "drizzle-orm";
 import {
   customType,
   index,
@@ -11,8 +11,6 @@ import {
 import { v7 as uuidv7 } from "uuid";
 
 import type { PostBody } from "@/lib/content/doc";
-
-export type { PostBody };
 
 const tsvector = customType<{ data: string }>({
   dataType() {
@@ -61,18 +59,5 @@ export const comments = pgTable("comments", {
     .defaultNow(),
 });
 
-export const postsRelations = relations(posts, ({ many }) => ({
-  comments: many(comments),
-}));
-
-export const commentsRelations = relations(comments, ({ one }) => ({
-  post: one(posts, {
-    fields: [comments.postId],
-    references: [posts.id],
-  }),
-}));
-
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
-export type Comment = typeof comments.$inferSelect;
-export type NewComment = typeof comments.$inferInsert;

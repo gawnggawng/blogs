@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { createPost } from "@/actions/posts";
 import { Button } from "@/components/ui/button";
+import { FormError } from "@/components/ui/form-error";
 
 export function CreatePostButton() {
   const router = useRouter();
@@ -30,11 +31,7 @@ export function CreatePostButton() {
       >
         {pending ? "Creating…" : "New post"}
       </Button>
-      {error ? (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormError>{error}</FormError> : null}
     </div>
   );
 }

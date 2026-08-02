@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import type { FeedItem } from "@/lib/feed/query";
+import { formatPublishedDate } from "@/lib/format-date";
 
 const linkClass =
   "text-foreground underline decoration-transparent underline-offset-[0.18em] decoration-1 transition-colors duration-200 hover:text-primary hover:decoration-primary motion-reduce:transition-none";
@@ -22,15 +23,6 @@ const variants = {
   },
 } as const;
 
-function formatDate(iso: string) {
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-    timeZone: "UTC",
-  });
-}
-
 export function FeedRow({
   post,
   featured = false,
@@ -51,7 +43,9 @@ export function FeedRow({
         </Link>
       </Heading>
       <p className={v.date}>
-        <time dateTime={post.publishedAt}>{formatDate(post.publishedAt)}</time>
+        <time dateTime={post.publishedAt}>
+          {formatPublishedDate(post.publishedAt)}
+        </time>
       </p>
       <p className={v.excerpt}>{post.excerpt}</p>
     </article>

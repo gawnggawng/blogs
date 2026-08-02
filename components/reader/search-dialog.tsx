@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import {
+  SearchEmptyMessage,
+  SearchResultItem,
+} from "@/components/reader/search-result-item";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,25 +122,19 @@ export function SearchDialog() {
             </div>
           ) : null}
           {showResults && results.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No posts found.</p>
+            <SearchEmptyMessage />
           ) : null}
           {showResults && results.length > 0 ? (
             <ul className="space-y-3">
               {results.map((result) => (
-                <li key={result.slug}>
-                  <Link
-                    href={`/posts/${result.slug}`}
-                    className="block rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                    onClick={() => setOpen(false)}
-                  >
-                    <span className="font-medium text-primary">
-                      {result.title}
-                    </span>
-                    <span className="mt-0.5 block text-sm text-muted-foreground">
-                      {result.snippet}
-                    </span>
-                  </Link>
-                </li>
+                <SearchResultItem
+                  key={result.slug}
+                  slug={result.slug}
+                  title={result.title}
+                  snippet={result.snippet}
+                  compact
+                  onNavigate={() => setOpen(false)}
+                />
               ))}
             </ul>
           ) : null}

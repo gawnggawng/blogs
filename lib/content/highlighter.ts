@@ -25,27 +25,7 @@ export const HIGHLIGHT_THEMES = {
   dark: "github-dark",
 } as const;
 
-/** Language ids offered by the editor picker. */
-export const HIGHLIGHT_LANGUAGES = [
-  "typescript",
-  "javascript",
-  "tsx",
-  "jsx",
-  "bash",
-  "json",
-  "css",
-  "html",
-  "python",
-  "go",
-  "rust",
-  "sql",
-  "markdown",
-  "yaml",
-] as const;
-
-export type HighlightLanguage = (typeof HIGHLIGHT_LANGUAGES)[number];
-
-const languageModules = [
+const languageModules = {
   typescript,
   javascript,
   tsx,
@@ -60,14 +40,21 @@ const languageModules = [
   sql,
   markdown,
   yaml,
-] as const;
+} as const;
+
+export type HighlightLanguage = keyof typeof languageModules;
+
+/** Language ids offered by the editor picker. */
+export const HIGHLIGHT_LANGUAGES = Object.keys(
+  languageModules,
+) as HighlightLanguage[];
 
 let highlighter: HighlighterCore | undefined;
 
 export function getSyncHighlighter(): HighlighterCore {
   highlighter ??= createHighlighterCoreSync({
     themes: [githubLight, githubDark],
-    langs: [...languageModules],
+    langs: Object.values(languageModules),
     engine: createJavaScriptRegexEngine(),
   });
   return highlighter;

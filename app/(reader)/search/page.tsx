@@ -1,6 +1,10 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import {
+  SearchEmptyMessage,
+  SearchResultItem,
+} from "@/components/reader/search-result-item";
+import { Input } from "@/components/ui/input";
 import { searchPublishedPosts } from "@/lib/content/search";
 
 type Props = { searchParams: Promise<{ q?: string }> };
@@ -16,29 +20,24 @@ async function SearchResults({ searchParams }: Props) {
         <label className="block text-sm text-muted-foreground" htmlFor="q">
           Query
         </label>
-        <input
+        <Input
           id="q"
           name="q"
           defaultValue={q}
-          className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2"
+          className="mt-2"
         />
       </form>
       <ul className="mt-8 space-y-6">
         {q && results.length === 0 ? (
-          <li className="text-muted-foreground">No posts found.</li>
+          <SearchEmptyMessage as="li" className="text-muted-foreground" />
         ) : null}
         {results.map((result) => (
-          <li key={result.slug}>
-            <Link
-              href={`/posts/${result.slug}`}
-              className="text-lg font-medium text-primary"
-            >
-              {result.title}
-            </Link>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {result.snippet}
-            </p>
-          </li>
+          <SearchResultItem
+            key={result.slug}
+            slug={result.slug}
+            title={result.title}
+            snippet={result.snippet}
+          />
         ))}
       </ul>
     </>
