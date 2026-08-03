@@ -3,13 +3,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { renderPostBody } from "@/components/content/post-renderer";
+import { ArticleHeader } from "@/components/reader/article-header";
 import { CommentsSection } from "@/components/reader/comments-section";
 import {
   getPublishedPostBySlug,
   listPublishedSlugs,
   PLACEHOLDER_SLUG,
 } from "@/lib/content/published-post";
-import { formatUtcDate } from "@/lib/format-date";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -53,16 +53,12 @@ export default async function ArticlePage({ params }: PageProps) {
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <article className="typeset typeset-article">
-        <header>
-          <h1>{post.title}</h1>
-          {post.publishedAt ? (
-            <p className="not-typeset text-sm text-muted-foreground">
-              <time dateTime={post.publishedAt.toISOString()}>
-                {formatUtcDate(post.publishedAt)}
-              </time>
-            </p>
-          ) : null}
-        </header>
+        <ArticleHeader
+          title={post.title}
+          publishedAt={post.publishedAt}
+          updatedAt={post.updatedAt}
+          plainText={post.plainText}
+        />
         {renderPostBody(post.body)}
       </article>
       <Suspense

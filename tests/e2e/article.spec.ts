@@ -19,6 +19,27 @@ test.describe("article page", () => {
     await expect(ogTitle).toHaveAttribute("content", /published post 1/i);
   });
 
+  test("published article shows reading time and publish date", async ({
+    page,
+  }) => {
+    await page.goto("/posts/published-post-1");
+    const meta = page.locator("article header p.not-typeset");
+    await expect(meta.getByText(/\d+ min read/)).toBeVisible();
+    await expect(meta.getByText(/^Published /)).toBeVisible();
+  });
+
+  test("article header meta wraps cleanly at 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/posts/published-post-1");
+    const meta = page.locator("article header p.not-typeset");
+    await expect(meta).toBeVisible();
+    const overflow = await page.evaluate(() => {
+      const doc = document.documentElement;
+      return doc.scrollWidth > doc.clientWidth;
+    });
+    expect(overflow).toBe(false);
+  });
+
   test("article client chunks contain no Tiptap or ProseMirror editor code", async ({
     page,
   }) => {
