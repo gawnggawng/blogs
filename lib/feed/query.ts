@@ -1,6 +1,7 @@
-import { and, desc, eq, isNotNull, lt, or } from "drizzle-orm";
+import { and, desc, isNotNull } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
+import { olderThanPost } from "@/lib/content/post-order";
 import { POSTS_CACHE_TAG } from "@/lib/content/published-post";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
@@ -34,7 +35,6 @@ async function loadFeedPage(args: {
   limit: number;
 }): Promise<FeedPage> {
   const cursor = args.cursor;
-  const cursorDate = cursor ? new Date(cursor.publishedAt) : null;
 
   const rows = await db
     .select({
@@ -48,11 +48,11 @@ async function loadFeedPage(args: {
     .where(
       and(
         isNotNull(posts.publishedAt),
-        cursor && cursorDate
-          ? or(
-              lt(posts.publishedAt, cursorDate),
-              and(eq(posts.publishedAt, cursorDate), lt(posts.id, cursor.id)),
-            )
+        cursor
+          ? olderThanPost({
+              id: cursor.id,
+              publishedAt: new Date(cursor.publishedAt),
+            })
           : undefined,
       ),
     )

@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { type ActionResult } from "@/lib/action-result";
 import { getAuthorSession } from "@/lib/auth/session";
+import { fetchAdjacentPosts } from "@/lib/content/adjacent-posts";
 import { emptyDoc, type PostBody } from "@/lib/content/doc";
 import {
   POSTS_CACHE_TAG,
@@ -49,12 +50,27 @@ function unauthorized<T = void>(): ActionResult<T> {
   return { ok: false, error: "Unauthorized" };
 }
 
-function invalidatePosts(slug?: string): void {
+type PublishedPostRef = {
+  slug: string;
+  id: string;
+  publishedAt: Date;
+};
+
+async function invalidatePublishedPost(post: PublishedPostRef): Promise<void> {
   revalidateTag(POSTS_CACHE_TAG, "max");
   revalidatePath("/");
-  if (slug) {
-    revalidateTag(postCacheTag(slug), "max");
-    revalidatePath(`/posts/${slug}`);
+  revalidateTag(postCacheTag(post.slug), "max");
+  revalidatePath(`/posts/${post.slug}`);
+
+  const adjacent = await fetchAdjacentPosts({
+    id: post.id,
+    publishedAt: post.publishedAt,
+  });
+  if (adjacent.prev) {
+    revalidatePath(`/posts/${adjacent.prev.slug}`);
+  }
+  if (adjacent.next) {
+    revalidatePath(`/posts/${adjacent.next.slug}`);
   }
 }
 
@@ -148,7 +164,11 @@ export async function saveDraft(input: {
   }
 
   if (updated[0].publishedAt) {
-    invalidatePosts(updated[0].slug);
+    await invalidatePublishedPost({
+      slug: updated[0].slug,
+      id: updated[0].id,
+      publishedAt: updated[0].publishedAt,
+    });
   }
 
   return { ok: true, data: undefined };
@@ -200,7 +220,11 @@ export async function publishPost(input: {
     .where(eq(posts.id, post.id))
     .returning();
 
-  invalidatePosts(updated.slug);
+  await invalidatePublishedPost({
+    slug: updated.slug,
+    id: updated.id,
+    publishedAt: updated.publishedAt!,
+  });
   return { ok: true, data: { slug: updated.slug } };
 }
 
@@ -227,17 +251,32 @@ export async function unpublishPost(input: {
     return flushed;
   }
 
-  const updated = await db
-    .update(posts)
-    .set({ publishedAt: null })
-    .where(eq(posts.id, idResult.data))
-    .returning({ id: posts.id, slug: posts.slug });
+  const [existing] = await db
+    .select({
+      id: posts.id,
+      slug: posts.slug,
+      publishedAt: posts.publishedAt,
+    })
+    .from(posts)
+    .where(eq(posts.id, idResult.data));
 
-  if (updated.length === 0) {
+  if (!existing) {
     return { ok: false, error: "Post not found." };
   }
 
-  invalidatePosts(updated[0].slug);
+  if (existing.publishedAt) {
+    await invalidatePublishedPost({
+      slug: existing.slug,
+      id: existing.id,
+      publishedAt: existing.publishedAt,
+    });
+  }
+
+  await db
+    .update(posts)
+    .set({ publishedAt: null })
+    .where(eq(posts.id, idResult.data));
+
   return { ok: true, data: undefined };
 }
 
@@ -253,15 +292,28 @@ export async function deletePost(input: {
     return { ok: false, error: "Invalid post id." };
   }
 
-  const deleted = await db
-    .delete(posts)
-    .where(eq(posts.id, idResult.data))
-    .returning({ id: posts.id, slug: posts.slug });
+  const [existing] = await db
+    .select({
+      id: posts.id,
+      slug: posts.slug,
+      publishedAt: posts.publishedAt,
+    })
+    .from(posts)
+    .where(eq(posts.id, idResult.data));
 
-  if (deleted.length === 0) {
+  if (!existing) {
     return { ok: false, error: "Post not found." };
   }
 
-  invalidatePosts(deleted[0].slug);
+  if (existing.publishedAt) {
+    await invalidatePublishedPost({
+      slug: existing.slug,
+      id: existing.id,
+      publishedAt: existing.publishedAt,
+    });
+  }
+
+  await db.delete(posts).where(eq(posts.id, idResult.data));
+
   return { ok: true, data: undefined };
 }

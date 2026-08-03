@@ -68,19 +68,18 @@ async function seed() {
         publishedAt: null,
       });
 
-      const longParagraph =
-        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(20);
-      const longPlainText = Array.from({ length: 80 }, () =>
-        longParagraph.trim(),
+      const longPlainText = Array.from({ length: 24 }, (_, i) =>
+        `Section ${i + 1}. ${"Lorem ipsum dolor sit amet. ".repeat(8)}`.trim(),
       ).join("\n\n");
       const longBody = emptyDoc(longPlainText);
 
+      // Newest published post — after published-post-29 (now - 60_000) for e2e prev/next.
       await tx.insert(posts).values({
         slug: "long-read-fixture",
         title: "Long Read Fixture",
         body: longBody,
         plainText: longPlainText,
-        publishedAt: new Date(now - 30_000),
+        publishedAt: new Date(now + 30_000),
       });
 
       const first = inserted[0];

@@ -58,32 +58,45 @@ test.describe("article page", () => {
   });
 
   test("newest seeded post omits next link", async ({ page }) => {
+    await page.goto("/posts/long-read-fixture");
+    const nav = page.getByRole("navigation", { name: "Article navigation" });
+    await expect(nav.getByRole("link", { name: /all posts/i })).toBeVisible();
+    await expect(
+      nav.getByRole("link", { name: /published post 29/i }),
+    ).toBeVisible();
+    await expect(nav.getByRole("link")).toHaveCount(2);
+  });
+
+  test("published-post-29 links next to the long-read fixture", async ({
+    page,
+  }) => {
     await page.goto("/posts/published-post-29");
-    await expect(page.getByRole("link", { name: /all posts/i })).toBeVisible();
     await expect(
-      page.getByRole("link", { name: /published post 30/i }),
-    ).toHaveCount(0);
-    await expect(
-      page.getByRole("link", { name: /published post 28/i }),
+      page.getByRole("link", { name: /long read fixture/i }),
     ).toBeVisible();
   });
 
   test("reading progress bar advances on scroll", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 });
     await page.goto("/posts/long-read-fixture");
     const bar = page.getByTestId("reading-progress-bar");
+    const article = page.locator("[data-reading-progress-root]");
 
     const widthBefore = await bar.evaluate((el) =>
       Number.parseFloat(getComputedStyle(el).width),
     );
 
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(100);
+    await article.evaluate((el) => {
+      const node = el as HTMLElement;
+      const top = node.getBoundingClientRect().top + window.scrollY;
+      window.scrollTo(0, top + node.offsetHeight);
+    });
 
-    const widthAfter = await bar.evaluate((el) =>
-      Number.parseFloat(getComputedStyle(el).width),
-    );
-
-    expect(widthAfter).toBeGreaterThan(widthBefore);
+    await expect
+      .poll(async () =>
+        bar.evaluate((el) => Number.parseFloat(getComputedStyle(el).width)),
+      )
+      .toBeGreaterThan(widthBefore);
   });
 
   test("article client chunks contain no Tiptap or ProseMirror editor code", async ({

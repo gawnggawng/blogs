@@ -9,7 +9,7 @@ type ArticleFooterProps = {
 
 export function ArticleFooter({ prev, next }: Readonly<ArticleFooterProps>) {
   return (
-    <footer className="not-typeset mt-16 border-t border-border pt-10">
+    <div className="not-typeset mt-16 border-t border-border pt-10">
       <nav
         aria-label="Article navigation"
         className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between"
@@ -39,6 +39,6 @@ export function ArticleFooter({ prev, next }: Readonly<ArticleFooterProps>) {
           ) : null}
         </div>
       </nav>
-    </footer>
+    </div>
   );
 }

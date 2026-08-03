@@ -96,7 +96,7 @@ Listed for traceability; **not** scheduled in v1.1 phases.
 - KTD12. **TOC built by walking ProseMirror JSON** with the same extension list as `generateText` — collect nodes where `type` is `heading` and `attrs.level` is 2 or 3. Nested structure is flat for v1.1 (no indentation by level beyond typographic cue in the TOC list). Governs U22, U23.
 - KTD13. **Adjacent posts via two indexed queries** — given current `(published_at, id)`, fetch `LIMIT 1` newer and `LIMIT 1` older using the feed's composite cursor predicates. Wrap in `unstable_cache` with `POSTS_CACHE_TAG`. Governs U19, U29.
 - KTD14. **Reading time = word count / 225 WPM**, rounded up to whole minutes; minimum display "1 min read". Word count splits `plain_text` on whitespace. Export from `lib/content/reading-time.ts`. Governs U18.
-- KTD15. **Progress bar is client-only** — a thin `fixed top-0` bar driven by `scroll`/`resize` on the article root sentinel; `prefers-reduced-motion` disables width transition. No IntersectionObserver needed. Governs U22.
+- KTD15. **Progress bar is client-only** — a thin fixed bar below the site header, driven by `scroll`/`resize` and a `ResizeObserver` on the `<article data-reading-progress-root>` sentinel; progress is 0–100% through the article body only (footer and comments excluded). `prefers-reduced-motion` disables width transition. Governs U22.
 - KTD16. **External links detected by origin** — in the static renderer link mark mapping, compare `href` origin to a configured site origin (`getEnv().SITE_URL` or derive from request headers at render). External links get `target="_blank"`, `rel="noopener noreferrer"`, and a visually quiet external indicator in the `not-typeset` anchor wrapper. Governs U26.
 - KTD17. **Print styles in `app/print.css`** imported from root layout — hide header chrome, progress bar, TOC, comments, and prev/next; keep typeset measure and code blocks; force light-background tokens for print. Governs U27.
 
@@ -220,8 +220,8 @@ Existing files touched across units: `app/(reader)/posts/[slug]/page.tsx`, `lib/
 - **Dependencies:** U18.
 - **Files:** `components/reader/reading-progress.tsx`, `app/(reader)/posts/[slug]/page.tsx`, `tests/e2e/article.spec.ts`
 - **Approach:**
-  1. Client component: `fixed top-0 inset-x-0 z-50 h-0.5 bg-border` track; inner bar `bg-primary`, width = `scrollY / (docHeight - viewport) * 100%`.
-  2. Attach scroll listener with `{ passive: true }`; clamp 0–100%.
+  1. Client component: `fixed top-14 inset-x-0 z-50 h-0.5 bg-border` track; inner bar `bg-foreground/40`, width from `articleScrollProgress()` scoped to `<article data-reading-progress-root>`.
+  2. Attach scroll listener with `{ passive: true }` and `ResizeObserver` on the article root; clamp 0–100%.
   3. `aria-hidden="true"` — decorative; do not replace skip link or landmarks.
   4. `motion-reduce:transition-none`; no animation when reduced motion preferred.
   5. Render once per article page, below the site header (`top-0` sits under sticky header — use `top-14` or portal below header border).

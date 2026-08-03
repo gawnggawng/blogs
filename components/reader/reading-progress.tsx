@@ -2,27 +2,67 @@
 
 import { useEffect, useState } from "react";
 
+import {
+  articleScrollProgress,
+  READING_PROGRESS_ROOT,
+} from "@/lib/content/article-scroll-progress";
+
+function getArticleRoot(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(`[${READING_PROGRESS_ROOT}]`);
+}
+
 export function ReadingProgress() {
   const [progress, setProgress] = useState(0);
 
   useEffect(() => {
+    let frame = 0;
+
     function updateProgress() {
-      const scrollable =
-        document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollable <= 0) {
+      const root = getArticleRoot();
+      if (!root) {
         setProgress(0);
         return;
       }
-      const pct = (window.scrollY / scrollable) * 100;
-      setProgress(Math.min(100, Math.max(0, pct)));
+
+      const articleTop = root.getBoundingClientRect().top + window.scrollY;
+      setProgress(
+        articleScrollProgress({
+          scrollY: window.scrollY,
+          viewportHeight: window.innerHeight,
+          articleTop,
+          articleHeight: root.offsetHeight,
+        }),
+      );
     }
 
+    function scheduleUpdate() {
+      if (frame !== 0) {
+        return;
+      }
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        updateProgress();
+      });
+    }
+
+    const root = getArticleRoot();
+    if (!root) {
+      return;
+    }
+
+    const observer = new ResizeObserver(scheduleUpdate);
+    observer.observe(root);
+
     updateProgress();
-    window.addEventListener("scroll", updateProgress, { passive: true });
-    window.addEventListener("resize", updateProgress, { passive: true });
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
     return () => {
-      window.removeEventListener("scroll", updateProgress);
-      window.removeEventListener("resize", updateProgress);
+      observer.disconnect();
+      window.removeEventListener("scroll", scheduleUpdate);
+      window.removeEventListener("resize", scheduleUpdate);
+      if (frame !== 0) {
+        window.cancelAnimationFrame(frame);
+      }
     };
   }, []);
 
@@ -33,7 +73,7 @@ export function ReadingProgress() {
       data-testid="reading-progress-track"
     >
       <div
-        className="h-full bg-primary motion-reduce:transition-none transition-[width] duration-150"
+        className="h-full bg-foreground/40 motion-reduce:transition-none transition-[width] duration-150"
         data-testid="reading-progress-bar"
         style={{ width: `${progress}%` }}
       />

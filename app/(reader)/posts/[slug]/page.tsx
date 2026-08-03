@@ -49,16 +49,22 @@ export async function generateMetadata({
 export default async function ArticlePage({ params }: PageProps) {
   const { slug } = await params;
   const post = await getPublishedPostBySlug(slug);
-  if (!post) {
+  if (!post?.publishedAt) {
     notFound();
   }
 
-  const adjacent = await getAdjacentPosts(slug);
+  const adjacent = await getAdjacentPosts({
+    id: post.id,
+    publishedAt: post.publishedAt,
+  });
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <ReadingProgress />
-      <article className="typeset typeset-article">
+      <article
+        className="typeset typeset-article"
+        data-reading-progress-root
+      >
         <ArticleHeader
           title={post.title}
           publishedAt={post.publishedAt}
@@ -67,9 +73,7 @@ export default async function ArticlePage({ params }: PageProps) {
         />
         {renderPostBody(post.body)}
       </article>
-      {adjacent ? (
-        <ArticleFooter prev={adjacent.prev} next={adjacent.next} />
-      ) : null}
+      <ArticleFooter prev={adjacent.prev} next={adjacent.next} />
       <Suspense
         fallback={
           <div className="mt-16 border-t border-border pt-10 text-sm text-muted-foreground">

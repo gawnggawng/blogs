@@ -99,6 +99,42 @@ describe("posts actions", () => {
     expect(revalidatePath).toHaveBeenCalledWith("/posts/hello-world");
   });
 
+  it("revalidates neighbor article paths when a published post changes", async () => {
+    const t1 = new Date("2026-01-01T00:00:00.000Z");
+    const t2 = new Date("2026-01-02T00:00:00.000Z");
+    await testDb
+      .insert(posts)
+      .values({
+        slug: "older-neighbor",
+        title: "Older",
+        body: emptyDoc("Older"),
+        plainText: "Older",
+        publishedAt: t1,
+      })
+      .returning();
+    const [newer] = await testDb
+      .insert(posts)
+      .values({
+        slug: "newer-neighbor",
+        title: "Newer",
+        body: emptyDoc("Newer"),
+        plainText: "Newer",
+        publishedAt: t2,
+      })
+      .returning();
+
+    vi.mocked(revalidatePath).mockClear();
+
+    await saveDraft({
+      id: newer.id,
+      title: "Newer Revised",
+      body: emptyDoc("Newer Revised"),
+    });
+
+    expect(revalidatePath).toHaveBeenCalledWith("/posts/newer-neighbor");
+    expect(revalidatePath).toHaveBeenCalledWith("/posts/older-neighbor");
+  });
+
   it("AE1: unpublish keeps comments and hides from published queries", async () => {
     const created = await createPost();
     if (!created.ok) throw new Error(created.error);

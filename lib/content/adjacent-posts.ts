@@ -1,6 +1,11 @@
-import { and, asc, desc, eq, gt, isNotNull, lt, or } from "drizzle-orm";
+import { and, asc, desc, isNotNull } from "drizzle-orm";
 import { unstable_cache } from "next/cache";
 
+import {
+  newerThanPost,
+  olderThanPost,
+  type PostOrderCursor,
+} from "@/lib/content/post-order";
 import { POSTS_CACHE_TAG } from "@/lib/content/published-post";
 import { db } from "@/lib/db";
 import { posts } from "@/lib/db/schema";
@@ -17,49 +22,26 @@ export type AdjacentPosts = {
   next: AdjacentPostRef | null;
 };
 
-async function loadAdjacentPosts(slug: string): Promise<AdjacentPosts | null> {
-  const [current] = await db
-    .select({
-      id: posts.id,
-      publishedAt: posts.publishedAt,
-    })
-    .from(posts)
-    .where(and(eq(posts.slug, slug), isNotNull(posts.publishedAt)))
-    .limit(1);
+export async function fetchAdjacentPosts(
+  cursor: PostOrderCursor,
+): Promise<AdjacentPosts> {
+  return loadAdjacentPosts(cursor);
+}
 
-  if (!current?.publishedAt) {
-    return null;
-  }
-
-  const { id, publishedAt } = current;
-
+async function loadAdjacentPosts(
+  cursor: PostOrderCursor,
+): Promise<AdjacentPosts> {
   const [nextRow] = await db
     .select({ slug: posts.slug, title: posts.title })
     .from(posts)
-    .where(
-      and(
-        isNotNull(posts.publishedAt),
-        or(
-          gt(posts.publishedAt, publishedAt),
-          and(eq(posts.publishedAt, publishedAt), gt(posts.id, id)),
-        ),
-      ),
-    )
+    .where(and(isNotNull(posts.publishedAt), newerThanPost(cursor)))
     .orderBy(asc(posts.publishedAt), asc(posts.id))
     .limit(1);
 
   const [prevRow] = await db
     .select({ slug: posts.slug, title: posts.title })
     .from(posts)
-    .where(
-      and(
-        isNotNull(posts.publishedAt),
-        or(
-          lt(posts.publishedAt, publishedAt),
-          and(eq(posts.publishedAt, publishedAt), lt(posts.id, id)),
-        ),
-      ),
-    )
+    .where(and(isNotNull(posts.publishedAt), olderThanPost(cursor)))
     .orderBy(desc(posts.publishedAt), desc(posts.id))
     .limit(1);
 
@@ -70,11 +52,11 @@ async function loadAdjacentPosts(slug: string): Promise<AdjacentPosts | null> {
 }
 
 export async function getAdjacentPosts(
-  slug: string,
-): Promise<AdjacentPosts | null> {
+  cursor: PostOrderCursor,
+): Promise<AdjacentPosts> {
   return unstable_cache(
-    () => loadAdjacentPosts(slug),
-    ["adjacent-posts", slug],
+    () => loadAdjacentPosts(cursor),
+    ["adjacent-posts", cursor.id, cursor.publishedAt.toISOString()],
     { tags: [POSTS_CACHE_TAG], revalidate: false },
   )();
 }
