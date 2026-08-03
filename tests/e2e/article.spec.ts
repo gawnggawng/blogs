@@ -40,6 +40,34 @@ test.describe("article page", () => {
     expect(overflow).toBe(false);
   });
 
+  test("article footer links home and navigates prev/next chronologically", async ({
+    page,
+  }) => {
+    await page.goto("/posts/published-post-15");
+    await expect(page.getByRole("link", { name: /all posts/i })).toBeVisible();
+
+    const nextLink = page.getByRole("link", { name: /published post 16/i });
+    await expect(nextLink).toBeVisible();
+    await nextLink.click();
+    await expect(page).toHaveURL(/\/posts\/published-post-16$/);
+
+    const prevLink = page.getByRole("link", { name: /published post 15/i });
+    await expect(prevLink).toBeVisible();
+    await prevLink.click();
+    await expect(page).toHaveURL(/\/posts\/published-post-15$/);
+  });
+
+  test("newest seeded post omits next link", async ({ page }) => {
+    await page.goto("/posts/published-post-29");
+    await expect(page.getByRole("link", { name: /all posts/i })).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: /published post 30/i }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: /published post 28/i }),
+    ).toBeVisible();
+  });
+
   test("article client chunks contain no Tiptap or ProseMirror editor code", async ({
     page,
   }) => {

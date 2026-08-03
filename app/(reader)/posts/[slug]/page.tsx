@@ -3,8 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { renderPostBody } from "@/components/content/post-renderer";
+import { ArticleFooter } from "@/components/reader/article-footer";
 import { ArticleHeader } from "@/components/reader/article-header";
 import { CommentsSection } from "@/components/reader/comments-section";
+import { getAdjacentPosts } from "@/lib/content/adjacent-posts";
 import {
   getPublishedPostBySlug,
   listPublishedSlugs,
@@ -50,6 +52,8 @@ export default async function ArticlePage({ params }: PageProps) {
     notFound();
   }
 
+  const adjacent = await getAdjacentPosts(slug);
+
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
       <article className="typeset typeset-article">
@@ -61,6 +65,9 @@ export default async function ArticlePage({ params }: PageProps) {
         />
         {renderPostBody(post.body)}
       </article>
+      {adjacent ? (
+        <ArticleFooter prev={adjacent.prev} next={adjacent.next} />
+      ) : null}
       <Suspense
         fallback={
           <div className="mt-16 border-t border-border pt-10 text-sm text-muted-foreground">
