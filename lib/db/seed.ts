@@ -68,6 +68,21 @@ async function seed() {
         publishedAt: null,
       });
 
+      const longParagraph =
+        "Lorem ipsum dolor sit amet, consectetur adipiscing elit. ".repeat(20);
+      const longPlainText = Array.from({ length: 80 }, () =>
+        longParagraph.trim(),
+      ).join("\n\n");
+      const longBody = emptyDoc(longPlainText);
+
+      await tx.insert(posts).values({
+        slug: "long-read-fixture",
+        title: "Long Read Fixture",
+        body: longBody,
+        plainText: longPlainText,
+        publishedAt: new Date(now - 30_000),
+      });
+
       const first = inserted[0];
       if (first) {
         await tx.insert(comments).values([
@@ -91,7 +106,7 @@ async function seed() {
     });
 
     console.log(
-      `Seeded ${PUBLISHED_COUNT} published posts, 1 draft, and comments.`,
+      `Seeded ${PUBLISHED_COUNT} published posts, 1 draft, 1 long-read fixture, and comments.`,
     );
   } finally {
     await client.end();

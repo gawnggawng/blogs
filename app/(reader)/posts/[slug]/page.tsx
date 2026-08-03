@@ -6,6 +6,7 @@ import { renderPostBody } from "@/components/content/post-renderer";
 import { ArticleFooter } from "@/components/reader/article-footer";
 import { ArticleHeader } from "@/components/reader/article-header";
 import { CommentsSection } from "@/components/reader/comments-section";
+import { ReadingProgress } from "@/components/reader/reading-progress";
 import { getAdjacentPosts } from "@/lib/content/adjacent-posts";
 import {
   getPublishedPostBySlug,
@@ -56,6 +57,7 @@ export default async function ArticlePage({ params }: PageProps) {
 
   return (
     <main className="mx-auto w-full max-w-3xl px-6 py-12">
+      <ReadingProgress />
       <article className="typeset typeset-article">
         <ArticleHeader
           title={post.title}

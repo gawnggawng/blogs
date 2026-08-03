@@ -68,6 +68,24 @@ test.describe("article page", () => {
     ).toBeVisible();
   });
 
+  test("reading progress bar advances on scroll", async ({ page }) => {
+    await page.goto("/posts/long-read-fixture");
+    const bar = page.getByTestId("reading-progress-bar");
+
+    const widthBefore = await bar.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).width),
+    );
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.waitForTimeout(100);
+
+    const widthAfter = await bar.evaluate((el) =>
+      Number.parseFloat(getComputedStyle(el).width),
+    );
+
+    expect(widthAfter).toBeGreaterThan(widthBefore);
+  });
+
   test("article client chunks contain no Tiptap or ProseMirror editor code", async ({
     page,
   }) => {
