@@ -18,7 +18,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Engineering Blog",
+  title: "dkq",
   description: "Software engineering notes and posts",
 };
 

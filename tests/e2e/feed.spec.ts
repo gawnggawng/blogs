@@ -4,7 +4,7 @@ test.describe("home feed", () => {
   test("lists published posts and loads more on scroll", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("link", { name: /^engineering blog$/i }),
+      page.getByRole("link", { name: /^dkq$/i }),
     ).toBeVisible();
     await expect(page.getByText("Latest")).toBeVisible();
 
