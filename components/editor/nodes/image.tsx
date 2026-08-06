@@ -14,6 +14,23 @@ import {
   UPLOAD_MAX_BYTES,
 } from "@/lib/content/upload";
 
+type UploadListener = (uploading: boolean) => void;
+
+const uploadListeners = new Set<UploadListener>();
+
+export function subscribeImageUploading(listener: UploadListener): () => void {
+  uploadListeners.add(listener);
+  return () => {
+    uploadListeners.delete(listener);
+  };
+}
+
+function notifyImageUploading(uploading: boolean): void {
+  for (const listener of uploadListeners) {
+    listener(uploading);
+  }
+}
+
 export function assertClientFileAllowed(file: File): void {
   if (
     !(UPLOAD_ALLOWED_CONTENT_TYPES as readonly string[]).includes(file.type)
@@ -59,6 +76,7 @@ export async function insertUploadedImage(
   file: File,
   position?: number,
 ): Promise<boolean> {
+  notifyImageUploading(true);
   try {
     const { url, alt } = await uploadEditorImage(file);
     if (editor.isDestroyed || !editor.isEditable) {
@@ -74,6 +92,8 @@ export async function insertUploadedImage(
   } catch (error) {
     window.alert(error instanceof Error ? error.message : "Upload failed");
     return false;
+  } finally {
+    notifyImageUploading(false);
   }
 }
 

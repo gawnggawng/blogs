@@ -6,19 +6,25 @@ import { useEditorState } from "@tiptap/react";
 import {
   BoldIcon,
   Heading2Icon,
+  ImageIcon,
   ItalicIcon,
   ListIcon,
   ListOrderedIcon,
 } from "lucide-react";
 
+import { insertImageFromFilePicker } from "@/components/editor/nodes/image";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 type EditorToolbarProps = Readonly<{
   editor: Editor;
+  uploading?: boolean;
 }>;
 
-export function EditorToolbar({ editor }: EditorToolbarProps) {
+export function EditorToolbar({
+  editor,
+  uploading = false,
+}: EditorToolbarProps) {
   const state = useEditorState({
     editor,
     selector: ({ editor: ed }) => ({
@@ -70,6 +76,17 @@ export function EditorToolbar({ editor }: EditorToolbarProps) {
         pressed={state.ordered}
         onClick={() => editor.chain().focus().toggleOrderedList().run()}
       />
+      <ToolbarDivider />
+      <Button
+        type="button"
+        size={uploading ? "sm" : "icon-sm"}
+        variant="ghost"
+        aria-label={uploading ? "Uploading image" : "Insert image"}
+        disabled={uploading}
+        onClick={() => insertImageFromFilePicker(editor)}
+      >
+        {uploading ? "Uploading…" : <ImageIcon />}
+      </Button>
     </div>
   );
 }

@@ -1,9 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { logout } from "@/actions/auth";
+import { SignOutButton } from "@/components/author/sign-out-button";
 import { ThemeToggle } from "@/components/reader/theme-toggle";
-import { Button } from "@/components/ui/button";
 import { requireAuthor } from "@/lib/auth/session";
 
 async function AuthorizedShell({
@@ -33,11 +32,7 @@ async function AuthorizedShell({
           </div>
           <div className="flex shrink-0 items-center gap-1">
             <ThemeToggle />
-            <form action={logout}>
-              <Button type="submit" variant="ghost" size="sm">
-                Sign out
-              </Button>
-            </form>
+            <SignOutButton />
           </div>
         </div>
       </header>

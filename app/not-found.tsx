@@ -11,7 +11,9 @@ export default function NotFound() {
         wrong.
       </p>
       <div className="mt-8">
-        <Button render={<Link href="/" />}>Back home</Button>
+        <Button nativeButton={false} render={<Link href="/" />}>
+          Back home
+        </Button>
       </div>
     </main>
   );

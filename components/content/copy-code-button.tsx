@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 
 export function CopyCodeButton({ code }: Readonly<{ code: string }>) {
   const [copied, setCopied] = useState(false);
+  const [pending, setPending] = useState(false);
 
   return (
     <Button
@@ -13,14 +14,20 @@ export function CopyCodeButton({ code }: Readonly<{ code: string }>) {
       variant="ghost"
       size="xs"
       className="absolute top-2 right-2"
+      disabled={pending}
       aria-label={copied ? "Copied" : "Copy code"}
       onClick={async () => {
-        await navigator.clipboard.writeText(code);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1500);
+        setPending(true);
+        try {
+          await navigator.clipboard.writeText(code);
+          setCopied(true);
+          window.setTimeout(() => setCopied(false), 1500);
+        } finally {
+          setPending(false);
+        }
       }}
     >
-      {copied ? "Copied" : "Copy"}
+      {pending ? "Copying…" : copied ? "Copied" : "Copy"}
     </Button>
   );
 }

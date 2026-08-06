@@ -44,7 +44,13 @@ export function PublishControls({
           });
         }}
       >
-        {published ? "Unpublish" : "Publish"}
+        {pending
+          ? published
+            ? "Unpublishing…"
+            : "Publishing…"
+          : published
+            ? "Unpublish"
+            : "Publish"}
       </Button>
       {error ? <FormError className="text-xs">{error}</FormError> : null}
     </div>

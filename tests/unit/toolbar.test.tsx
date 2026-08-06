@@ -46,4 +46,28 @@ describe("EditorToolbar", () => {
       expect(bold).toHaveAttribute("aria-pressed", "true");
     });
   });
+
+  it("disables the image control while uploading", async () => {
+    function UploadingHarness() {
+      const editor = useEditor({
+        extensions: documentExtensions,
+        content: "<p>Hello</p>",
+        immediatelyRender: false,
+      });
+
+      if (!editor) {
+        return <div>loading</div>;
+      }
+
+      return <EditorToolbar editor={editor} uploading />;
+    }
+
+    render(<UploadingHarness />);
+
+    const button = await screen.findByRole("button", {
+      name: /uploading image/i,
+    });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent(/uploading/i);
+  });
 });

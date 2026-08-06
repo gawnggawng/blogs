@@ -28,7 +28,11 @@ export default function ErrorPage({
         <Button type="button" onClick={reset}>
           Try again
         </Button>
-        <Button variant="outline" render={<Link href="/" />}>
+        <Button
+          variant="outline"
+          nativeButton={false}
+          render={<Link href="/" />}
+        >
           Home
         </Button>
       </div>

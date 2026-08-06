@@ -8,7 +8,10 @@ import { Input } from '@/components/ui/input';
 import type { PostBody } from '@/lib/content/doc';
 
 import { editorExtensions } from './editor-extensions';
-import { insertUploadedImage } from './nodes/image';
+import {
+  insertUploadedImage,
+  subscribeImageUploading,
+} from './nodes/image';
 import { PublishControls } from './publish-controls';
 import { EditorToolbar } from './toolbar';
 
@@ -35,6 +38,7 @@ export function PostEditor({
 }>) {
   const [title, setTitle] = useState(initialTitle);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const [uploading, setUploading] = useState(false);
   const titleRef = useRef(initialTitle);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const scheduleSaveRef = useRef<() => void>(() => {});
@@ -45,6 +49,8 @@ export function PostEditor({
   useEffect(() => {
     titleRef.current = title;
   }, [title]);
+
+  useEffect(() => subscribeImageUploading(setUploading), []);
 
   const editor = useEditor({
     extensions: editorExtensions,
@@ -166,7 +172,7 @@ export function PostEditor({
             className='font-heading h-auto border-0 bg-transparent px-0 text-2xl font-semibold text-foreground shadow-none placeholder:text-muted-foreground focus-visible:ring-0 sm:text-3xl dark:bg-transparent'
           />
         </div>
-        <EditorToolbar editor={editor} />
+        <EditorToolbar editor={editor} uploading={uploading} />
         <div className='px-4 py-5 sm:px-5 sm:py-6'>
           <EditorContent editor={editor} />
         </div>
